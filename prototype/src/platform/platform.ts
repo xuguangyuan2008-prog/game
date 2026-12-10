@@ -1,0 +1,28 @@
+// 平台抽象层：web / 微信小游戏共用游戏逻辑
+// 逻辑分辨率 256×240（致敬 FC），下方 88px 为触屏控制区
+
+export const VIEW_W = 256;
+export const GAME_H = 240;
+export const CTRL_H = 88;
+export const VIEW_H = GAME_H + CTRL_H;
+
+export type InputAction = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'start';
+
+export interface Platform {
+  getContext(): CanvasRenderingContext2D;
+  storageGet(key: string): string | null;
+  storageSet(key: string, value: string): void;
+  onInput(cb: (action: InputAction) => void): void;
+  raf(cb: () => void): void;
+}
+
+/** 触屏控制区布局（web 命中检测与绘制共用） */
+export const CTRL = {
+  up: { x: 36, y: 248, w: 32, h: 26 },
+  down: { x: 36, y: 300, w: 32, h: 26 },
+  left: { x: 6, y: 274, w: 32, h: 26 },
+  right: { x: 66, y: 274, w: 32, h: 26 },
+  b: { x: 160, y: 282, w: 34, h: 34 },
+  a: { x: 204, y: 262, w: 40, h: 40 },
+  start: { x: 110, y: 300, w: 40, h: 18 },
+} as const;

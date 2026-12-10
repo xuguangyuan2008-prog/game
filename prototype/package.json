@@ -1,0 +1,19 @@
+{
+  "name": "nezha-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "M0 graybox prototype: Fengshen-themed turn-based RPG (web + WeChat mini-game target)",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --outfile=dist/game.js --format=iife --target=es2018",
+    "build:wx": "esbuild src/main.ts --bundle --outfile=dist/wx/game.js --format=cjs --target=es2018 && cp wx/game.json wx/project.config.json dist/wx/",
+    "watch": "esbuild src/main.ts --bundle --outfile=dist/game.js --format=iife --target=es2018 --watch --servedir=. --serve=127.0.0.1:8080",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "哪吒伏魔录 M0 灰盒原型（微信小游戏）",
+  "projectname": "nezha-m0",
+  "appid": "touristappid",
+  "compileType": "game",
+  "libVersion": "latest",
+  "setting": {
+    "es6": false,
+    "enhance": false,
+    "urlCheck": false,
+    "postcss": false,
+    "minified": false
+  }
+}

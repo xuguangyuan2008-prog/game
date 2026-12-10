@@ -1,0 +1,68 @@
+// Web 平台实现：键盘 + 触屏虚拟按键
+
+import { CTRL, VIEW_H, VIEW_W, type InputAction, type Platform } from './platform.ts';
+
+export function createWebPlatform(): Platform {
+  const canvas = document.getElementById('game') as HTMLCanvasElement;
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+  const ctx = canvas.getContext('2d')!;
+  let inputCb: (a: InputAction) => void = () => {};
+
+  const keyMap: Record<string, InputAction> = {
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+    w: 'up', s: 'down', a: 'left', d: 'right',
+    z: 'a', ' ': 'a', Z: 'a', Enter: 'start',
+    x: 'b', Escape: 'b', X: 'b',
+  };
+  window.addEventListener('keydown', (e) => {
+    const action = keyMap[e.key];
+    if (action) {
+      e.preventDefault();
+      inputCb(action);
+    }
+  });
+
+  // 触屏：命中控制区；按住方向键连发
+  let repeatTimer: ReturnType<typeof setInterval> | null = null;
+  const hit = (px: number, py: number): InputAction | null => {
+    for (const [name, r] of Object.entries(CTRL)) {
+      if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return name as InputAction;
+    }
+    // 点击游戏画面任意处 = A（对话/确认更顺手）
+    if (py < 240) return 'a';
+    return null;
+  };
+  const toLogical = (e: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * VIEW_W,
+      y: ((e.clientY - rect.top) / rect.height) * VIEW_H,
+    };
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const { x, y } = toLogical(e);
+    const action = hit(x, y);
+    if (!action) return;
+    inputCb(action);
+    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
+      if (repeatTimer) clearInterval(repeatTimer);
+      repeatTimer = setInterval(() => inputCb(action), 160);
+    }
+  });
+  const stopRepeat = () => {
+    if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+  };
+  canvas.addEventListener('pointerup', stopRepeat);
+  canvas.addEventListener('pointercancel', stopRepeat);
+  canvas.addEventListener('pointerleave', stopRepeat);
+
+  return {
+    getContext: () => ctx,
+    storageGet: (k) => localStorage.getItem(k),
+    storageSet: (k, v) => localStorage.setItem(k, v),
+    onInput: (cb) => { inputCb = cb; },
+    raf: (cb) => requestAnimationFrame(cb),
+  };
+}

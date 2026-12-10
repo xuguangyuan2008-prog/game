@@ -1,0 +1,34 @@
+{
+  "w": 20,
+  "h": 15,
+  "rows": [
+    "####################",
+    "#,,,,,,#...........#",
+    "#,,,,,,#...........#",
+    "#,,,,,,............#",
+    "#,,,,,,#...........#",
+    "#,,,,,,#.....~~~...#",
+    "########.....~~~~..#",
+    "#............~~~~~.#",
+    "#.............~~~~~#",
+    "#..............~~~~#",
+    "#...............~~~#",
+    "#................~~#",
+    "#.................~#",
+    "#..................#",
+    "####################"
+  ],
+  "start": { "x": 2, "y": 3 },
+  "events": {
+    "3,2":  { "type": "inn", "cost": 10 },
+    "5,3":  { "type": "npc", "dialog": "elder", "altDialog": "elder_after", "altFlag": "bossDefeated" },
+    "13,9": { "type": "npc", "dialog": "longnv", "once": true, "join": "longnv" },
+    "17,6": { "type": "chest", "item": "dinghaizhu", "qty": 1, "dialog": "chest_dinghaizhu", "once": true },
+    "17,12": { "type": "boss", "enemy": "donghai_longwang", "flag": "bossDefeated", "once": true },
+    "18,13": { "type": "exit", "requires": "bossDefeated", "lockedDialog": "exit_locked" }
+  },
+  "encounters": {
+    "field": { "rate": 0.12, "groups": [["haizu"], ["haizu", "haizu"], ["haizu", "xiejiang"]] },
+    "shore": { "rate": 0.1, "groups": [["xiejiang"], ["yecha"], ["xiejiang", "yecha"]] }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "haizu": {
+    "id": "haizu", "name": "巡海夜叉卒", "level": 10,
+    "stats": { "hp": 70, "mp": 0, "strength": 48, "agility": 22, "constitution": 22, "spirit": 8 },
+    "exp": 45, "gold": 12, "color": "#5d8a4a"
+  },
+  "xiejiang": {
+    "id": "xiejiang", "name": "蟹将", "level": 12,
+    "stats": { "hp": 110, "mp": 0, "strength": 58, "agility": 16, "constitution": 40, "spirit": 10 },
+    "exp": 60, "gold": 18, "color": "#c0653a"
+  },
+  "yecha": {
+    "id": "yecha", "name": "巡海夜叉", "level": 13,
+    "stats": { "hp": 130, "mp": 20, "strength": 66, "agility": 32, "constitution": 30, "spirit": 14 },
+    "exp": 70, "gold": 22,
+    "attackInflicts": { "status": "poison", "chance": 0.25 },
+    "color": "#3a6ea5"
+  },
+  "donghai_longwang": {
+    "id": "donghai_longwang", "name": "东海龙王", "level": 18,
+    "stats": { "hp": 420, "mp": 99, "strength": 92, "agility": 40, "constitution": 45, "spirit": 30 },
+    "exp": 400, "gold": 300,
+    "isBoss": true,
+    "shieldItem": "dinghaizhu",
+    "skill": {
+      "name": "水淹陈塘", "everyNRounds": 3, "target": "allParty",
+      "power": { "base": 30, "perLevel": 1 },
+      "inflicts": { "status": "confusion", "chance": 0.2 }
+    },
+    "attackInflicts": { "status": "poison", "chance": 0.2 },
+    "color": "#2c5f8a"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "jinchuangyao": { "id": "jinchuangyao", "name": "金创药", "kind": "heal", "power": 120, "battleUse": true, "price": 30, "desc": "回复单体体力120" },
+  "jieducao":     { "id": "jieducao",     "name": "解毒草", "kind": "cure", "cures": "poison", "battleUse": true, "price": 15, "desc": "解除单体中毒" },
+  "dinghaizhu":   { "id": "dinghaizhu",   "name": "定海珠", "kind": "treasure", "battleUse": true, "keyItem": true, "desc": "秘宝：破除东海龙王的护海神罩" }
+}

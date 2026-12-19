@@ -1,13 +1,15 @@
 {
-  "huojianqiang_cu": { "id": "huojianqiang_cu", "name": "火尖枪(粗胚)", "slot": "weapon", "atk": 25, "forChar": ["nezha"], "desc": "哪吒初出茅庐的兵器" },
-  "huntianling_can": { "id": "huntianling_can", "name": "混天绫(残)", "slot": "armor", "def": 10, "forChar": ["nezha"], "desc": "残破的红绫，聊胜于无" },
-  "shanhubian": { "id": "shanhubian", "name": "珊瑚鞭", "slot": "weapon", "atk": 14, "forChar": ["longnv"], "desc": "东海珊瑚枝制成的长鞭" },
-  "jiaoxiaoshan": { "id": "jiaoxiaoshan", "name": "鲛绡衫", "slot": "armor", "def": 8, "forChar": ["longnv"], "desc": "鲛人所织的轻衫" },
+  "huojianqiang_cu": { "id": "huojianqiang_cu", "name": "火尖枪(粗胚)", "slot": "weapon", "atk": 25, "forChar": ["nezha"], "price": 60, "desc": "哪吒初出茅庐的兵器" },
+  "huntianling_can": { "id": "huntianling_can", "name": "混天绫(残)", "slot": "armor", "def": 10, "forChar": ["nezha"], "price": 40, "desc": "残破的红绫，聊胜于无" },
+  "shanhubian": { "id": "shanhubian", "name": "珊瑚鞭", "slot": "weapon", "atk": 14, "forChar": ["longnv"], "price": 50, "desc": "东海珊瑚枝制成的长鞭" },
+  "jiaoxiaoshan": { "id": "jiaoxiaoshan", "name": "鲛绡衫", "slot": "armor", "def": 8, "forChar": ["longnv"], "price": 80, "desc": "鲛人所织的轻衫" },
+  "tiejiayi": { "id": "tiejiayi", "name": "铁甲衣", "slot": "armor", "def": 24, "forChar": ["nezha"], "price": 180, "desc": "精铁锻造的轻甲，防+24" },
+  "yulingshan": { "id": "yulingshan", "name": "玉玲衫", "slot": "armor", "def": 22, "forChar": ["longnv"], "price": 170, "desc": "镶玉锦衫，防+22" },
   "huojianqiang": { "id": "huojianqiang", "name": "火尖枪", "slot": "weapon", "atk": 60, "forChar": ["nezha"], "price": 480, "desc": "枪尖燃火，攻+60" },
   "qiankunquan": { "id": "qiankunquan", "name": "乾坤圈", "slot": "weapon", "atk": 55, "forChar": ["nezha"], "price": 420, "desc": "金圈掷出，攻+55" },
-  "huntianling": { "id": "huntianling", "name": "混天绫", "slot": "armor", "def": 45, "forChar": ["nezha"], "desc": "七尺红绫翻江倒海，防+45" },
-  "fenghuolun": { "id": "fenghuolun", "name": "风火轮", "slot": "shoes", "agi": 18, "forChar": ["nezha"], "desc": "双轮生风火，敏+18" },
-  "longjinbian": { "id": "longjinbian", "name": "龙筋鞭", "slot": "weapon", "atk": 40, "forChar": ["longnv"], "desc": "龙筋所制，攻+40" },
-  "luoshenshan": { "id": "luoshenshan", "name": "洛神衫", "slot": "armor", "def": 35, "forChar": ["longnv"], "desc": "洛水神纱，防+35" },
-  "shuiyunlv": { "id": "shuiyunlv", "name": "水韵履", "slot": "shoes", "agi": 12, "forChar": ["longnv"], "desc": "踏浪无声，敏+12" }
+  "huntianling": { "id": "huntianling", "name": "混天绫", "slot": "armor", "def": 45, "forChar": ["nezha"], "price": 520, "desc": "七尺红绫翻江倒海，防+45" },
+  "fenghuolun": { "id": "fenghuolun", "name": "风火轮", "slot": "shoes", "agi": 18, "forChar": ["nezha"], "price": 600, "desc": "双轮生风火，敏+18" },
+  "longjinbian": { "id": "longjinbian", "name": "龙筋鞭", "slot": "weapon", "atk": 40, "forChar": ["longnv"], "price": 380, "desc": "龙筋所制，攻+40" },
+  "luoshenshan": { "id": "luoshenshan", "name": "洛神衫", "slot": "armor", "def": 35, "forChar": ["longnv"], "price": 460, "desc": "洛水神纱，防+35" },
+  "shuiyunlv": { "id": "shuiyunlv", "name": "水韵履", "slot": "shoes", "agi": 12, "forChar": ["longnv"], "price": 220, "desc": "踏浪无声，敏+12" }
 }

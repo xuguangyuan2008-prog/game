@@ -1,5 +1,8 @@
 {
   "jinchuangyao": { "id": "jinchuangyao", "name": "金创药", "kind": "heal", "power": 120, "battleUse": true, "price": 30, "desc": "回复单体体力120" },
+  "huichundan":   { "id": "huichundan",   "name": "回春丹", "kind": "heal", "power": 300, "battleUse": true, "price": 90, "desc": "回复单体体力300" },
+  "lingshui":     { "id": "lingshui",     "name": "灵泉水", "kind": "mp",   "mpPower": 30, "battleUse": true, "price": 40, "desc": "回复单体法力30" },
   "jieducao":     { "id": "jieducao",     "name": "解毒草", "kind": "cure", "cures": "poison", "battleUse": true, "price": 15, "desc": "解除单体中毒" },
+  "xingnao":      { "id": "xingnao",      "name": "醒脑散", "kind": "cure", "cures": "confusion", "curesAll": ["confusion", "sleep"], "battleUse": true, "price": 25, "desc": "解除错乱与昏睡" },
   "dinghaizhu":   { "id": "dinghaizhu",   "name": "定海珠", "kind": "treasure", "battleUse": true, "keyItem": true, "desc": "秘宝：破除东海龙王的护海神罩" }
 }

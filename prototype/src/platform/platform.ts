@@ -31,8 +31,15 @@ export interface SynthCtx {
   };
 }
 
+/** 离屏画布抽象（Web 用 document.createElement('canvas')，微信小游戏用 wx.createCanvas()） */
+export interface OffscreenSurface {
+  canvas: CanvasImageSource;
+  ctx: CanvasRenderingContext2D;
+}
+
 export interface Platform {
   getContext(): CanvasRenderingContext2D;
+  createOffscreenCanvas(w: number, h: number): OffscreenSurface;
   storageGet(key: string): string | null;
   storageSet(key: string, value: string): void;
   onInput(cb: (action: InputAction) => void): void;

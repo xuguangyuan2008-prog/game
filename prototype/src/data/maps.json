@@ -1,0 +1,152 @@
+{
+  "chentang": {
+    "id": "chentang",
+    "name": "陈塘关",
+    "theme": "town",
+    "w": 18,
+    "h": 14,
+    "rows": [
+      "##################",
+      "#====....====.===#",
+      "#,,,,,,,,,,,,,,,,#",
+      "#..,,,,,,,,,,,,..#",
+      "#..,,,,,,,,,,,,..#",
+      "#..,,,,,,,,,,,,..#",
+      "#..,,,,,,,,,,,,,,,",
+      "#..,,,,,,,,,,,,,,,",
+      "#..,,,,,,,,,,,,..#",
+      "#..,,,####,,,,,..#",
+      "#..,,,,,,,,,,,,..#",
+      "#...,,,,,,,,,,...#",
+      "#....,,,,,,,,....#",
+      "##################"
+    ],
+    "start": { "x": 3, "y": 5 },
+    "warps": {
+      "17,6": { "toMap": "coast", "toX": 1, "toY": 6, "toDir": "right", "style": "gate" },
+      "17,7": { "toMap": "coast", "toX": 1, "toY": 7, "toDir": "right", "style": "gate" }
+    },
+    "events": {
+      "3,2":  { "type": "inn", "cost": 15, "sprite": "innkeeper", "dialogId": "inn_talk" },
+      "6,5":  { "type": "npc", "sprite": "elder", "dialogId": "elder_root" },
+      "10,2": { "type": "shop", "shopId": "item_shop", "sprite": "merchant", "dialogId": "item_shop_talk" },
+      "14,2": { "type": "shop", "shopId": "equip_shop", "sprite": "blacksmith", "dialogId": "equip_shop_talk" },
+      "8,10": { "type": "npc", "sprite": "villager", "dialogId": "villager_talk" },
+      "15,10": { "type": "chest", "item": "tiejiayi", "qty": 1, "once": true, "dialogId": "chest_tiejiayi" }
+    }
+  },
+  "coast": {
+    "id": "coast",
+    "name": "东海之滨",
+    "theme": "coast",
+    "w": 20,
+    "h": 15,
+    "rows": [
+      "####################",
+      "#........,,,,..~~~~#",
+      "#...,,,,,.,,.~~~~~~#",
+      "#...,,,..,,,.~~~~~~#",
+      "#...,,...,,,.~~~~~~#",
+      "#...,,...,,,.~~~~~~#",
+      ",,,,,,,,,,,,,,::::~#",
+      ",,,,,,,,,,,,,,#~~~~#",
+      "#...,,,,,,,,..#~~~~#",
+      "#...,,,,,,,,..~~~~~#",
+      "#...,,,,,,,,...~~~~#",
+      "#...,,,,,,,,...~~~~#",
+      "#...,,,,,,,,...,,,,#",
+      "#...,,,,,,,,...,,,,#",
+      "####################"
+    ],
+    "start": { "x": 1, "y": 6 },
+    "warps": {
+      "0,6": { "toMap": "chentang", "toX": 16, "toY": 6, "toDir": "left", "style": "gate" },
+      "0,7": { "toMap": "chentang", "toX": 16, "toY": 7, "toDir": "left", "style": "gate" },
+      "17,6": {
+        "toMap": "palace_outer",
+        "toX": 1,
+        "toY": 6,
+        "toDir": "right",
+        "requires": "aobingDefeated",
+        "lockedDialog": "vortex_locked",
+        "style": "vortex"
+      }
+    },
+    "events": {
+      "4,2":   { "type": "chest", "item": "huojianqiang", "qty": 1, "once": true, "dialogId": "chest_huojianqiang" },
+      "7,10":  { "type": "npc", "sprite": "longnv", "dialogId": "longnv_root", "once": true },
+      "12,12": { "type": "chest", "item": "fenghuolun", "qty": 1, "once": true, "dialogId": "chest_fenghuolun" },
+      "15,6":  { "type": "boss", "enemy": "aobing", "flag": "aobingDefeated", "once": true, "sprite": "aobing", "dialogId": "aobing_pre", "afterWinDialog": "aobing_post" },
+      "18,13": { "type": "exit", "requires": "bossDefeated", "lockedDialog": "exit_locked", "dialogId": "chapter_end" }
+    },
+    "encounters": {
+      "rate": 0.1,
+      "groups": [["haizu"], ["haizu", "haizu"], ["haizu", "xiejiang"], ["yecha"]]
+    }
+  },
+  "palace_outer": {
+    "id": "palace_outer",
+    "name": "龙宫外殿",
+    "theme": "palace",
+    "w": 18,
+    "h": 13,
+    "rows": [
+      "##################",
+      "#==,,,,=,,,,=,,,=#",
+      "#==,,,,=,,,,=,,,=#",
+      "#,,,,,,=,,,,=,,,=#",
+      "#,,,,,,#,,,,#,,,=#",
+      "#~,,,,,,,,,,,,,,~#",
+      "::::::::::::::::::",
+      "#~,,,,,,,,,,,,,,~#",
+      "#,,,,,,#,,,,#,,,=#",
+      "#,,,,,,=,,,,=,,,=#",
+      "#==,,,,=,,,,=,,,=#",
+      "#==,,,,=,,,,=,,,=#",
+      "##################"
+    ],
+    "start": { "x": 1, "y": 6 },
+    "warps": {
+      "0,6":  { "toMap": "coast", "toX": 16, "toY": 6, "toDir": "left", "style": "vortex" },
+      "17,6": { "toMap": "palace_inner", "toX": 1, "toY": 6, "toDir": "right", "style": "door" }
+    },
+    "events": {
+      "7,6":   { "type": "npc", "sprite": "villager", "dialogId": "palace_hint" },
+      "14,2":  { "type": "chest", "item": "dinghaizhu", "qty": 1, "once": true, "dialogId": "chest_dinghaizhu" },
+      "14,10": { "type": "chest", "item": "shuiyunlv", "qty": 1, "once": true, "dialogId": "chest_shuiyunlv" }
+    },
+    "encounters": {
+      "rate": 0.1,
+      "groups": [["xiejiang"], ["yecha"], ["guibing"], ["xiejiang", "guibing"]]
+    }
+  },
+  "palace_inner": {
+    "id": "palace_inner",
+    "name": "龙宫内殿",
+    "theme": "palace",
+    "w": 15,
+    "h": 13,
+    "rows": [
+      "###############",
+      "#~~~=,,,,,=~~~#",
+      "#~~~=,,,,,=~~~#",
+      "#~~==,,,,,==~~#",
+      "#~,,,,,,,,,,,~#",
+      "#~,,,,,,,,,,,~#",
+      ":::::::::::::,#",
+      "#~,,,,,,,,,,,~#",
+      "#~,,,,,,,,,,,~#",
+      "#~~==,,,,,==~~#",
+      "#~~~=,,,,,=~~~#",
+      "#~~~=,,,,,=~~~#",
+      "###############"
+    ],
+    "start": { "x": 1, "y": 6 },
+    "warps": {
+      "0,6": { "toMap": "palace_outer", "toX": 16, "toY": 6, "toDir": "left", "style": "door" }
+    },
+    "events": {
+      "11,6": { "type": "boss", "enemy": "donghai_longwang", "flag": "bossDefeated", "once": true, "sprite": "longwang", "dialogId": "longwang_pre", "afterWinDialog": "longwang_post" }
+    }
+  }
+}

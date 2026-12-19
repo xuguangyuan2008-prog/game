@@ -1,6 +1,7 @@
 // 核心类型定义 —— 与 docs/nes-fengshenbang-research.md 的调研字段一一对应
 
 export type Side = 'party' | 'enemy';
+export type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** 异常状态：除死亡外互相免疫（互斥），见调研·六.3 */
 export type Status = 'none' | 'poison' | 'confusion' | 'sleep' | 'stone' | 'dead';
@@ -33,7 +34,7 @@ export interface SkillDef {
   desc: string;
 }
 
-export type ItemKind = 'heal' | 'cure' | 'treasure';
+export type ItemKind = 'heal' | 'mp' | 'cure' | 'treasure';
 
 /** 装备三槽：武器/防具/鞋具坐骑（调研·七.3） */
 export type EquipSlot = 'weapon' | 'armor' | 'shoes';
@@ -56,7 +57,9 @@ export interface ItemDef {
   name: string;
   kind: ItemKind;
   power?: number;
+  mpPower?: number;
   cures?: Status;
+  curesAll?: Status[];
   battleUse: boolean;
   /** 秘宝为关键道具，使用后不消耗 */
   keyItem?: boolean;

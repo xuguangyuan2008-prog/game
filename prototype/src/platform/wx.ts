@@ -47,6 +47,14 @@ export function createWxPlatform(): Platform {
 
   return {
     getContext: () => ctx,
+    createOffscreenCanvas: (w, h) => {
+      const c = wx.createCanvas();
+      c.width = w;
+      c.height = h;
+      const octx = c.getContext('2d')!;
+      octx.imageSmoothingEnabled = false;
+      return { canvas: c as unknown as CanvasImageSource, ctx: octx };
+    },
     storageGet: (k) => wx.getStorageSync(k) || null,
     storageSet: (k, v) => wx.setStorageSync(k, v),
     onInput: (cb) => { inputCb = cb; },

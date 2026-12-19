@@ -16,6 +16,26 @@
     "attackInflicts": { "status": "poison", "chance": 0.25 },
     "color": "#3a6ea5"
   },
+  "guibing": {
+    "id": "guibing", "name": "龟甲卫", "level": 14,
+    "stats": { "hp": 145, "mp": 0, "strength": 64, "agility": 18, "constitution": 48, "spirit": 12 },
+    "exp": 82, "gold": 28,
+    "attackInflicts": { "status": "confusion", "chance": 0.2 },
+    "color": "#4f7a68"
+  },
+  "aobing": {
+    "id": "aobing", "name": "敖丙", "level": 15,
+    "stats": { "hp": 260, "mp": 50, "strength": 76, "agility": 36, "constitution": 34, "spirit": 22 },
+    "exp": 220, "gold": 160,
+    "isBoss": true,
+    "skill": {
+      "name": "冰龙吟", "everyNRounds": 3, "target": "party",
+      "power": { "base": 38, "perLevel": 1 },
+      "inflicts": { "status": "sleep", "chance": 0.25 }
+    },
+    "drops": ["longjinbian"],
+    "color": "#4b9fd4"
+  },
   "donghai_longwang": {
     "id": "donghai_longwang", "name": "东海龙王", "level": 18,
     "stats": { "hp": 420, "mp": 99, "strength": 92, "agility": 40, "constitution": 45, "spirit": 30 },

@@ -1,0 +1,182 @@
+{
+  "elder_root": {
+    "text": "",
+    "branch": [
+      { "flag": "bossDefeated", "goto": "elder_after" },
+      { "flag": "aobingDefeated", "goto": "elder_mid" },
+      { "flag": "elderGift", "goto": "elder_repeat" }
+    ],
+    "next": "elder_first"
+  },
+  "elder_first": {
+    "speaker": "陈塘长老",
+    "portrait": "elder",
+    "text": "哪吒！四海龙王连日兴风作浪，陈塘关百姓苦不堪言。",
+    "next": "elder_first_2"
+  },
+  "elder_first_2": {
+    "speaker": "陈塘长老",
+    "portrait": "elder",
+    "text": "听闻东海三太子敖丙已守在海岸漩涡口。带上这两瓶金创药防身吧！",
+    "actions": [
+      { "type": "giveItem", "item": "jinchuangyao", "qty": 2 },
+      { "type": "setFlag", "flag": "elderGift" }
+    ],
+    "choices": [
+      { "label": "如何击败龙王？", "next": "elder_tip" },
+      { "label": "交给我吧！", "next": "elder_go" }
+    ]
+  },
+  "elder_repeat": {
+    "speaker": "陈塘长老",
+    "portrait": "elder",
+    "text": "村北有药铺与铁匠铺，做好准备就从东门前往东海之滨。",
+    "choices": [
+      { "label": "再讲讲秘宝线索", "next": "elder_tip" },
+      { "label": "知道了" }
+    ]
+  },
+  "elder_tip": {
+    "speaker": "陈塘长老",
+    "portrait": "elder",
+    "text": "龙王有【护海神罩】，刀枪难伤。须潜入龙宫外殿寻得【定海珠】，方可破罩！"
+  },
+  "elder_go": {
+    "speaker": "陈塘长老",
+    "portrait": "elder",
+    "text": "好孩子！切莫逞强，累了记得回客栈歇息存档。"
+  },
+  "elder_mid": {
+    "speaker": "陈塘长老",
+    "portrait": "elder",
+    "text": "听说你击退了敖丙！龙宫外殿藏有秘宝【定海珠】，切记寻得再去挑战龙王。"
+  },
+  "elder_after": {
+    "speaker": "陈塘长老",
+    "portrait": "elder",
+    "text": "龙王既已伏诛，东海重归太平！去东海之滨东南角的渡口，开启下一段旅程吧。"
+  },
+
+  "villager_talk": {
+    "speaker": "老渔民",
+    "portrait": "villager",
+    "text": "东海之滨藏着火尖枪与风火轮。小龙女素来心善，或许愿意助你一臂之力。"
+  },
+  "palace_hint": {
+    "speaker": "被囚渔夫",
+    "portrait": "villager",
+    "text": "多谢少侠！东北密室里放着【定海珠】，东南偏殿还有一双【水韵履】，别漏下了！"
+  },
+
+  "inn_talk": {
+    "speaker": "客栈掌柜",
+    "portrait": "innkeeper",
+    "text": "客官欢迎光临！打尖住店十五两一晚，全队体法全满并可记录进度。",
+    "choices": [
+      { "label": "住宿并存档（15两）", "next": "inn_rest", "actions": [{ "type": "takeGold", "amount": 15 }, { "type": "healParty" }] },
+      { "label": "仅打开存档册", "actions": [{ "type": "openSave" }] },
+      { "label": "先逛逛" }
+    ]
+  },
+  "inn_rest": {
+    "speaker": "客栈掌柜",
+    "portrait": "innkeeper",
+    "text": "好好歇了一宿，精神百倍！这就为您备好存档册。",
+    "actions": [{ "type": "openSave" }]
+  },
+
+  "item_shop_talk": {
+    "speaker": "药铺掌柜",
+    "portrait": "merchant",
+    "text": "上好的金创药、回春丹与灵泉水，行走江湖必备。要看看吗？",
+    "actions": [{ "type": "openShop", "shopId": "item_shop" }]
+  },
+  "equip_shop_talk": {
+    "speaker": "铁匠师傅",
+    "portrait": "blacksmith",
+    "text": "刚打好的铁甲与神兵！换下来的旧装备也可以卖给我折现。",
+    "actions": [{ "type": "openShop", "shopId": "equip_shop" }]
+  },
+
+  "longnv_root": {
+    "speaker": "小龙女",
+    "portrait": "longnv",
+    "text": "你便是陈塘关的哪吒？父王与三哥水淹无辜，我愿助你平息此祸！",
+    "choices": [
+      {
+        "label": "携手讨伐龙宫！",
+        "next": "longnv_joined",
+        "actions": [
+          { "type": "joinParty", "charId": "longnv" },
+          { "type": "setFlag", "flag": "longnvJoined" },
+          { "type": "markOpened" }
+        ]
+      },
+      { "label": "稍后再来寻你", "next": "longnv_wait" }
+    ]
+  },
+  "longnv_joined": {
+    "speaker": "小龙女",
+    "portrait": "longnv",
+    "text": "【小龙女加入了队伍！】我精通提神与解毒之术，定不拖你后腿。"
+  },
+  "longnv_wait": {
+    "speaker": "小龙女",
+    "portrait": "longnv",
+    "text": "好，我就在这海畔等你。随时来找我便是。"
+  },
+
+  "aobing_pre": {
+    "speaker": "敖丙",
+    "portrait": "aobing",
+    "text": "狂妄小儿！敢闯我东海避水漩涡，先过本太子这关！",
+    "actions": [
+      { "type": "startBattle", "enemies": ["aobing"], "canFlee": false, "winFlag": "aobingDefeated", "afterWinDialog": "aobing_post", "markOpenedOnWin": true }
+    ]
+  },
+  "aobing_post": {
+    "speaker": "哪吒",
+    "portrait": "nezha",
+    "text": "敖丙已退，前方的避水漩涡终于松动了！直入东海龙宫寻定海珠！"
+  },
+
+  "longwang_pre": {
+    "speaker": "东海龙王",
+    "portrait": "longwang",
+    "text": "好个不知天高地厚的哪吒！竟敢大闹本王水晶宫——",
+    "next": "longwang_pre_2"
+  },
+  "longwang_pre_2": {
+    "speaker": "东海龙王",
+    "portrait": "longwang",
+    "text": "护海神罩，起！看你能奈本王何！",
+    "actions": [
+      { "type": "startBattle", "enemies": ["donghai_longwang"], "canFlee": false, "winFlag": "bossDefeated", "afterWinDialog": "longwang_post", "markOpenedOnWin": true }
+    ]
+  },
+  "longwang_post": {
+    "speaker": "哪吒",
+    "portrait": "nezha",
+    "text": "龙王终于伏诛，陈塘关百姓总算安全了！",
+    "choices": [
+      { "label": "立即返回东海之滨", "actions": [{ "type": "warp", "mapId": "coast", "x": 16, "y": 13 }] },
+      { "label": "留在大殿看看" }
+    ]
+  },
+
+  "chest_tiejiayi": { "text": "旧箱中躺着一件精铁轻甲——【获得装备：铁甲衣（防+24）！】" },
+  "chest_huojianqiang": { "text": "礁石间枪缨如焰——【获得装备：火尖枪（攻+60）！】菜单→装备可换装。" },
+  "chest_fenghuolun": { "text": "双轮风火隐隐——【获得装备：风火轮（敏+18）！】大幅提升出手顺序。" },
+  "chest_shuiyunlv": { "text": "偏殿供奉着一双碧履——【获得装备：水韵履（敏+12）！】适合小龙女穿戴。" },
+  "chest_dinghaizhu": { "text": "密室宝匣佛光流转——【获得秘宝：定海珠！】对东海龙王使用可破护海神罩！" },
+
+  "vortex_locked": { "text": "避水漩涡汹涌咆哮，敖丙守在前方，无法擅闯。" },
+  "exit_locked": { "text": "渡口被狂浪封锁，须先击败东海龙王方能出海。" },
+
+  "chapter_end": {
+    "speaker": "哪吒",
+    "portrait": "nezha",
+    "text": "风平浪静，船已备好。但天庭与四海的恩怨，才刚刚开始……",
+    "actions": [{ "type": "ending" }]
+  }
+}

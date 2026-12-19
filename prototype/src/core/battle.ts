@@ -162,11 +162,20 @@ export class Battle {
         } else if (it.kind === 'heal') {
           const t = this.unit(action.targetUid ?? u.uid);
           if (t && t.status !== 'dead') this.heal(events, t, it.power ?? 0);
-        } else if (it.kind === 'cure' && it.cures) {
+        } else if (it.kind === 'mp') {
           const t = this.unit(action.targetUid ?? u.uid);
-          if (t && t.status === it.cures) {
+          if (t && t.status !== 'dead') {
+            const real = Math.min(it.mpPower ?? 0, t.base.mp - t.mp);
+            t.mp += real;
+            events.push({ t: 'mp', uid: t.uid, amount: real }, { t: 'msg', text: `${t.name}回复了 ${real} 点法力！` });
+          }
+        } else if (it.kind === 'cure' && (it.cures || it.curesAll)) {
+          const t = this.unit(action.targetUid ?? u.uid);
+          const list = it.curesAll ?? (it.cures ? [it.cures] : []);
+          if (t && list.includes(t.status)) {
+            const old = t.status;
             t.status = 'none';
-            events.push({ t: 'cure', uid: t.uid }, { t: 'msg', text: `${t.name}的${statusName(it.cures)}解除了！` });
+            events.push({ t: 'cure', uid: t.uid }, { t: 'msg', text: `${t.name}的${statusName(old)}解除了！` });
           } else {
             events.push({ t: 'msg', text: '没有效果。' });
           }

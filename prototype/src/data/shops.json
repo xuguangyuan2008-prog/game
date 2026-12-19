@@ -1,0 +1,16 @@
+{
+  "item_shop": {
+    "id": "item_shop",
+    "name": "济世药铺",
+    "keeper": "merchant",
+    "kind": "item",
+    "goods": ["jinchuangyao", "huichundan", "lingshui", "jieducao", "xingnao"]
+  },
+  "equip_shop": {
+    "id": "equip_shop",
+    "name": "陈塘铁匠铺",
+    "keeper": "blacksmith",
+    "kind": "equip",
+    "goods": ["tiejiayi", "yulingshan", "shuiyunlv", "qiankunquan", "huojianqiang"]
+  }
+}

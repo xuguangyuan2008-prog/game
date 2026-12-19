@@ -60,6 +60,14 @@ export function createWebPlatform(): Platform {
 
   return {
     getContext: () => ctx,
+    createOffscreenCanvas: (w, h) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const octx = c.getContext('2d')!;
+      octx.imageSmoothingEnabled = false;
+      return { canvas: c, ctx: octx };
+    },
     storageGet: (k) => localStorage.getItem(k),
     storageSet: (k, v) => localStorage.setItem(k, v),
     onInput: (cb) => { inputCb = cb; },

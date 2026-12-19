@@ -18,11 +18,14 @@ declare const wx: {
 export function createWxPlatform(): Platform {
   const canvas = wx.createCanvas();
   const info = wx.getSystemInfoSync();
-  // 逻辑分辨率 256×328，按屏宽等比放大
-  const scale = info.windowWidth / VIEW_W;
-  canvas.width = VIEW_W;
-  canvas.height = VIEW_H;
+  // 逻辑分辨率 256×328，按屏宽与 DPR 高清放大（2×~4×）
+  const dpr = Math.min(3, Math.max(2, info.pixelRatio || 2));
+  const cssScale = info.windowWidth / VIEW_W;
+  const renderScale = Math.min(4, Math.max(2, (info.windowWidth * dpr) / VIEW_W));
+  canvas.width = Math.round(VIEW_W * renderScale);
+  canvas.height = Math.round(VIEW_H * renderScale);
   const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = true;
   let inputCb: (a: InputAction) => void = () => {};
   let repeatTimer: ReturnType<typeof setInterval> | null = null;
   const stopRepeat = () => {
@@ -32,8 +35,8 @@ export function createWxPlatform(): Platform {
   wx.onTouchStart((e) => {
     const t = e.touches[0];
     if (!t) return;
-    const x = t.clientX / scale;
-    const y = t.clientY / scale;
+    const x = t.clientX / cssScale;
+    const y = t.clientY / cssScale;
     let action: InputAction | null = null;
     for (const [name, r] of Object.entries(CTRL)) {
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { action = name as InputAction; break; }
@@ -51,13 +54,14 @@ export function createWxPlatform(): Platform {
   if (typeof wx.onHide === 'function') wx.onHide(stopRepeat);
 
   return {
+    renderScale,
     getContext: () => ctx,
     createOffscreenCanvas: (w, h) => {
       const c = wx.createCanvas();
       c.width = w;
       c.height = h;
       const octx = c.getContext('2d')!;
-      octx.imageSmoothingEnabled = false;
+      octx.imageSmoothingEnabled = true;
       return { canvas: c as unknown as CanvasImageSource, ctx: octx };
     },
     storageGet: (k) => wx.getStorageSync(k) || null,

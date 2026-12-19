@@ -1,10 +1,11 @@
 // 平台抽象层：web / 微信小游戏共用游戏逻辑
-// 逻辑分辨率 256×240（致敬 FC），下方 88px 为触屏控制区
+// 逻辑分辨率 256×240（致敬 FC），下方 88px 为触屏控制区；默认 4× 高清渲染（1024×1312）
 
 export const VIEW_W = 256;
 export const GAME_H = 240;
 export const CTRL_H = 88;
 export const VIEW_H = GAME_H + CTRL_H;
+export const DEFAULT_RENDER_SCALE = 4;
 
 export type InputAction = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'start';
 
@@ -38,6 +39,7 @@ export interface OffscreenSurface {
 }
 
 export interface Platform {
+  readonly renderScale: number;
   getContext(): CanvasRenderingContext2D;
   createOffscreenCanvas(w: number, h: number): OffscreenSurface;
   storageGet(key: string): string | null;

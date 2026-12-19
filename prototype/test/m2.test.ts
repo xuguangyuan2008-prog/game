@@ -12,6 +12,8 @@ import { makeRNG } from '../src/core/rng.ts';
 import { learnInitialSkills, makeEnemyUnit, makePartyUnit } from '../src/core/progression.ts';
 import { characters, dialogTrees, enemyDefs, equips, items, maps, shops, skills } from '../src/game/data.ts';
 import { Fx } from '../src/game/fx.ts';
+import { SpriteAtlas } from '../src/game/sprites.ts';
+import { DEFAULT_RENDER_SCALE, type Platform } from '../src/platform/platform.ts';
 import type { Inventory } from '../src/core/types.ts';
 
 function memStore(): StorageLike {
@@ -249,4 +251,55 @@ test('Fx 特效生命周期：damage/shieldBreak/heal/death/lunge 更新与归�
   assert.deepEqual(fx.unitOffset('enemy_1'), { x: 0, y: 0 });
   assert.equal(fx.dissolveProgress('enemy_1'), 1);
   assert.deepEqual(fx.offset(), { x: 0, y: 0 });
+});
+
+test('HD 分辨率与 SpriteAtlas 离屏缓存尺寸验证', () => {
+  assert.ok(DEFAULT_RENDER_SCALE >= 4);
+  const created: { w: number; h: number }[] = [];
+  const noop = () => {};
+  const grad = { addColorStop: noop };
+  const fakeCtx = new Proxy(
+    {
+      createLinearGradient: () => grad,
+      createRadialGradient: () => grad,
+      measureText: (s: string) => ({ width: s.length * 8 }),
+    },
+    {
+      get(target, prop) {
+        if (prop in target) return (target as Record<PropertyKey, unknown>)[prop];
+        return noop;
+      },
+      set() {
+        return true;
+      },
+    },
+  ) as unknown as CanvasRenderingContext2D;
+
+  const mockPlatform: Platform = {
+    renderScale: DEFAULT_RENDER_SCALE,
+    getContext: () => fakeCtx,
+    createOffscreenCanvas: (w, h) => {
+      created.push({ w, h });
+      return { canvas: { width: w, height: h } as unknown as CanvasImageSource, ctx: fakeCtx };
+    },
+    storageGet: () => null,
+    storageSet: noop,
+    onInput: noop,
+    raf: noop,
+    createAudio: () => null,
+  };
+
+  const atlas = new SpriteAtlas(mockPlatform);
+  const tile1 = atlas.tile('town', '#', 0);
+  const tile2 = atlas.tile('town', '#', 0);
+  assert.equal(tile1, tile2, '相同精灵应命中离屏缓存');
+  assert.deepEqual(tile1, { width: 64, height: 64 });
+
+  const port = atlas.portrait('nezha');
+  assert.deepEqual(port, { width: 128, height: 128 });
+  assert.deepEqual(atlas.icon('weapon'), { width: 32, height: 32 });
+  assert.deepEqual(atlas.enemy('haizu'), { width: 192, height: 192 });
+  assert.deepEqual(atlas.enemy('aobing'), { width: 256, height: 256 });
+  assert.deepEqual(atlas.enemy('donghai_longwang'), { width: 256, height: 256 });
+  assert.equal(created.length, 6, '缓存命中后不应重复创建离屏画布');
 });

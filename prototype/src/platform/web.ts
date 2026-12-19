@@ -1,12 +1,15 @@
 // Web 平台实现：键盘 + 触屏虚拟按键
 
-import { CTRL, VIEW_H, VIEW_W, type InputAction, type Platform, type SynthCtx } from './platform.ts';
+import { CTRL, DEFAULT_RENDER_SCALE, VIEW_H, VIEW_W, type InputAction, type Platform, type SynthCtx } from './platform.ts';
 
 export function createWebPlatform(): Platform {
+  const renderScale = DEFAULT_RENDER_SCALE;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
-  canvas.width = VIEW_W;
-  canvas.height = VIEW_H;
+  canvas.width = VIEW_W * renderScale;
+  canvas.height = VIEW_H * renderScale;
   const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   let inputCb: (a: InputAction) => void = () => {};
 
   const keyMap: Record<string, InputAction> = {
@@ -81,13 +84,15 @@ export function createWebPlatform(): Platform {
   canvas.addEventListener('pointerleave', stopRepeat);
 
   return {
+    renderScale,
     getContext: () => ctx,
     createOffscreenCanvas: (w, h) => {
       const c = document.createElement('canvas');
       c.width = w;
       c.height = h;
       const octx = c.getContext('2d')!;
-      octx.imageSmoothingEnabled = false;
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
       return { canvas: c, ctx: octx };
     },
     storageGet: (k) => localStorage.getItem(k),

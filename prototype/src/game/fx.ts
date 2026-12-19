@@ -2,6 +2,7 @@
 // 纯表现，不影响战斗逻辑；逻辑与表现分离便于 M3+ 迭代与后续迁入 Cocos
 
 import type { BattleEvent } from '../core/types.ts';
+import { FONT_UI, strokeEllipse } from './ui.ts';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export type RectResolver = (uid: string) => Rect | null;
@@ -274,70 +275,103 @@ export class Fx {
       ctx.globalAlpha = 1;
     }
 
-    // 2. 斜向白金像素斩击弧光
+    // 2. 平滑白金弯月斩击弧光
     for (const s of this.slashes) {
       const k = s.age / s.ttl;
-      ctx.globalAlpha = 1 - k;
-      const steps = 10;
-      const prog = Math.min(1, k * 1.45);
-      for (let i = 0; i < steps; i++) {
-        const t = (i / steps) * prog;
-        const sx = Math.round(s.rect.x + s.rect.w * (0.85 - t * 0.72));
-        const sy = Math.round(s.rect.y + s.rect.h * (0.14 + t * 0.72));
-        const thick = i > steps * 0.3 && i < steps * 0.8 ? 3 : 2;
-        ctx.fillStyle = i % 2 === 0 ? '#fff7e8' : '#f5c542';
-        ctx.fillRect(sx, sy, thick, thick);
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        ctx.fillRect(sx + 1, sy - 1, 2, 2);
-      }
-      ctx.globalAlpha = 1;
+      const fade = 1 - k;
+      const prog = Math.min(1, k * 1.65);
+      const sx = s.rect.x + s.rect.w * 0.88;
+      const sy = s.rect.y + s.rect.h * 0.12;
+      const ex = s.rect.x + s.rect.w * (0.88 - prog * 0.78);
+      const ey = s.rect.y + s.rect.h * (0.12 + prog * 0.78);
+      const cx = (sx + ex) / 2 - s.rect.w * 0.18;
+      const cy = (sy + ey) / 2 - s.rect.h * 0.14;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = fade * 0.45;
+      ctx.strokeStyle = '#ffbf47';
+      ctx.lineWidth = 7 * (1 - k * 0.55);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.stroke();
+
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = '#fff9e6';
+      ctx.lineWidth = 2.8 * (1 - k * 0.45);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // 3. 破盾扩散光环
+    // 3. 破盾双层扩散光环（椭圆形能量冲击波）
     for (const r of this.rings) {
       const k = r.age / r.ttl;
+      const cx = r.rect.x + r.rect.w / 2;
+      const cy = r.rect.y + r.rect.h / 2;
+      const rx = r.rect.w * 0.52 + k * 34;
+      const ry = r.rect.h * 0.52 + k * 28;
+      ctx.save();
+      ctx.globalAlpha = (1 - k) * 0.85;
       ctx.strokeStyle = '#7fe7ff';
-      ctx.lineWidth = 3 * (1 - k) + 1;
-      ctx.globalAlpha = 1 - k;
-      const pad = 4 + k * 26;
-      ctx.strokeRect(r.rect.x - pad, r.rect.y - pad, r.rect.w + pad * 2, r.rect.h + pad * 2);
-      ctx.globalAlpha = 1;
+      ctx.lineWidth = 3.2 * (1 - k) + 1;
+      strokeEllipse(ctx, cx, cy, rx, ry);
+
+      ctx.globalAlpha = (1 - k) * 0.95;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4 * (1 - k) + 0.5;
+      strokeEllipse(ctx, cx, cy, rx * 0.82, ry * 0.82);
+      ctx.restore();
     }
 
-    // 4. 爆发/治疗像素粒子
+    // 4. 爆发菱形火花 / 柔光治疗十字粒子
     for (const p of this.particles) {
       const k = p.age / p.ttl;
+      ctx.save();
       ctx.globalAlpha = 1 - k;
       ctx.fillStyle = p.color;
-      const px = Math.round(p.x);
-      const py = Math.round(p.y);
       if (p.cross) {
-        ctx.fillRect(px - 2, py, 5, 1);
-        ctx.fillRect(px, py - 2, 1, 5);
+        const s = 2.8;
+        ctx.fillRect(p.x - s, p.y - 0.65, s * 2, 1.3);
+        ctx.fillRect(p.x - 0.65, p.y - s, 1.3, s * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1, 0, Math.PI * 2);
+        ctx.fill();
       } else {
-        ctx.fillRect(px, py, p.size, p.size);
+        const r = p.size * 0.85 * (1 - k * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - r);
+        ctx.lineTo(p.x + r * 0.65, p.y);
+        ctx.lineTo(p.x, p.y + r);
+        ctx.lineTo(p.x - r * 0.65, p.y);
+        ctx.closePath();
+        ctx.fill();
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
-    // 5. 高可读性深色描边飘字（前 0.12s 轻微弹跳上冲）
-    ctx.font = 'bold 12px sans-serif';
+    // 5. 高清圆角描边飘字（前 0.12s 轻微弹跳上冲）
+    ctx.save();
+    ctx.font = `bold 12.5px ${FONT_UI}`;
     ctx.textBaseline = 'top';
+    ctx.lineJoin = 'round';
     for (const f of this.floaters) {
       const k = f.age / f.ttl;
       const bounce = f.age < 0.12 ? Math.sin((f.age / 0.12) * Math.PI) * 5 : 0;
-      const tx = Math.round(f.x - ctx.measureText(f.text).width / 2);
-      const ty = Math.round(f.y - 6 - k * f.rise - bounce);
+      const tx = f.x - ctx.measureText(f.text).width / 2;
+      const ty = f.y - 6 - k * f.rise - bounce;
       ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
-      ctx.fillStyle = '#090c18';
-      ctx.fillText(f.text, tx - 1, ty);
-      ctx.fillText(f.text, tx + 1, ty);
-      ctx.fillText(f.text, tx, ty - 1);
-      ctx.fillText(f.text, tx, ty + 1);
+      ctx.strokeStyle = '#090c18';
+      ctx.lineWidth = 2.8;
+      ctx.strokeText(f.text, tx, ty);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, tx, ty);
-      ctx.globalAlpha = 1;
     }
+    ctx.restore();
   }
 
   clear(): void {

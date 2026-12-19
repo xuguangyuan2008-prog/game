@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveDialogNode, visibleChoices } from '../src/core/dialog.ts';
-import { buyGoods, castFieldSkill, sellGoods, useFieldItem, type Wallet } from '../src/core/world.ts';
+import { buyGoods, castFieldSkill, currentObjective, sellGoods, useFieldItem, type Wallet } from '../src/core/world.ts';
 import {
   hasAnySave, LEGACY_SAVE_KEY, listSaveMetas, migrateV1IfNeeded, readSaveSlot, writeSaveSlot,
   type StorageLike,
@@ -11,6 +11,7 @@ import { Battle } from '../src/core/battle.ts';
 import { makeRNG } from '../src/core/rng.ts';
 import { learnInitialSkills, makeEnemyUnit, makePartyUnit } from '../src/core/progression.ts';
 import { characters, dialogTrees, enemyDefs, equips, items, maps, shops, skills } from '../src/game/data.ts';
+import { Fx } from '../src/game/fx.ts';
 import type { Inventory } from '../src/core/types.ts';
 
 function memStore(): StorageLike {
@@ -174,4 +175,78 @@ test('中 Boss 敖丙可击败且掉落龙筋鞭（多种子模拟）', () => {
     }
     assert.deepEqual(drops, ['longjinbian']);
   }
+});
+
+test('currentObjective 覆盖全部 6 个主线阶段', () => {
+  assert.equal(currentObjective({}, {}), '与陈塘关长老交谈了解海患');
+  assert.equal(currentObjective({ elderGift: true }, {}), '从东门前往东海之滨寻找小龙女');
+  assert.equal(currentObjective({ elderGift: true, longnvJoined: true }, {}), '前往东海之滨东侧漩涡击败敖丙');
+  assert.equal(currentObjective({ elderGift: true, longnvJoined: true, aobingDefeated: true }, {}), '潜入龙宫外殿寻得【定海珠】');
+  assert.equal(
+    currentObjective({ elderGift: true, longnvJoined: true, aobingDefeated: true }, { dinghaizhu: 1 }),
+    '深入龙宫内殿挑战东海龙王',
+  );
+  assert.equal(
+    currentObjective({ bossDefeated: true }, { dinghaizhu: 1 }),
+    '前往东海之滨东南渡口启程',
+  );
+});
+
+test('Battle.upcomingOrder 按敏捷排序且跳过死亡单位', () => {
+  const nezha = makePartyUnit(characters.nezha, 12, equips);
+  const longnv = makePartyUnit(characters.longnv, 12, equips);
+  nezha.base.agility = 30;
+  longnv.base.agility = 50;
+  const e1 = makeEnemyUnit(enemyDefs.haizu, 0);
+  const e2 = makeEnemyUnit(enemyDefs.xiejiang, 1);
+  e1.base.agility = 40;
+  e2.base.agility = 20;
+  const battle = new Battle([nezha, longnv], [e1, e2], makeRNG(1), { skills, items, enemyDefs, inventory: {} });
+
+  const s1 = battle.advance();
+  assert.equal(s1.actor?.uid, longnv.uid);
+  const order1 = battle.upcomingOrder(s1.actor?.uid, 5);
+  assert.equal(order1.length, 5);
+  assert.deepEqual(
+    order1.map((u) => u.uid),
+    [longnv.uid, e1.uid, nezha.uid, e2.uid, longnv.uid],
+  );
+
+  // 击杀 e1 后，upcomingOrder 应跳过死亡单位
+  e1.status = 'dead';
+  const order2 = battle.upcomingOrder(s1.actor?.uid, 4);
+  assert.ok(!order2.some((u) => u.uid === e1.uid));
+  assert.deepEqual(
+    order2.map((u) => u.uid),
+    [longnv.uid, nezha.uid, e2.uid, longnv.uid],
+  );
+});
+
+test('Fx 特效生命周期：damage/shieldBreak/heal/death/lunge 更新与归零', () => {
+  const fx = new Fx();
+  const rectOf = (uid: string) => (uid === 'enemy_1' ? { x: 92, y: 16, w: 72, h: 72 } : { x: 6, y: 118, w: 120, h: 36 });
+
+  fx.push(
+    [
+      { t: 'damage', uid: 'enemy_1', amount: 68 },
+      { t: 'shieldBreak', uid: 'enemy_1' },
+      { t: 'heal', uid: 'party_1', amount: 120 },
+      { t: 'death', uid: 'enemy_1' },
+    ],
+    rectOf,
+  );
+  fx.lunge('enemy_1', 1);
+
+  assert.equal(fx.dissolveProgress('enemy_1'), 0);
+  fx.update(0.05);
+  const off = fx.unitOffset('enemy_1');
+  assert.ok(off.x !== 0 || off.y !== 0, 'expected recoil/lunge offset while active');
+  const dpMid = fx.dissolveProgress('enemy_1');
+  assert.ok(dpMid > 0 && dpMid < 1, 'expected mid dissolve progress');
+  assert.ok(fx.offset().x !== 0 || fx.offset().y !== 0, 'expected screen shake while active');
+
+  fx.update(0.6);
+  assert.deepEqual(fx.unitOffset('enemy_1'), { x: 0, y: 0 });
+  assert.equal(fx.dissolveProgress('enemy_1'), 1);
+  assert.deepEqual(fx.offset(), { x: 0, y: 0 });
 });

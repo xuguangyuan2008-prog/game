@@ -35,7 +35,7 @@ export function drawPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w
   for (const [cx, cy] of corners) ctx.fillRect(cx, cy, 2, 2);
 }
 
-/** 像素进度条 */
+/** 像素进度条（可选扣血拖尾缓冲条） */
 export function drawBar(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -45,12 +45,22 @@ export function drawBar(
   ratio: number,
   fg: string,
   bg = '#24182a',
+  trailRatio?: number,
+  trailColor = '#f5a623',
 ): void {
   const r = Math.max(0, Math.min(1, ratio));
   ctx.fillStyle = '#090e1f';
   ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = bg;
   ctx.fillRect(x, y, w, h);
+  if (trailRatio !== undefined && trailRatio > r) {
+    const tr = Math.max(r, Math.min(1, trailRatio));
+    const tw = Math.round(w * tr);
+    if (tw > 0) {
+      ctx.fillStyle = trailColor;
+      ctx.fillRect(x, y, tw, h);
+    }
+  }
   const fw = Math.round(w * r);
   if (fw > 0) {
     ctx.fillStyle = fg;
@@ -58,6 +68,95 @@ export function drawBar(
     ctx.fillStyle = 'rgba(255,255,255,0.28)';
     ctx.fillRect(x, y, fw, 1);
   }
+}
+
+/** 地图切换顶部鎏金横幅（进图 2.0s 淡入淡出） */
+export function drawAreaBanner(ctx: CanvasRenderingContext2D, title: string, alpha: number): void {
+  if (alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.font = 'bold 11px sans-serif';
+  const tw = Math.ceil(ctx.measureText(title).width);
+  const w = Math.max(88, tw + 34);
+  const h = 22;
+  const x = Math.round((VIEW_W - w) / 2);
+  const y = 26;
+  ctx.fillStyle = 'rgba(9,14,31,0.86)';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#e8c870';
+  ctx.fillRect(x, y, w, 1);
+  ctx.fillRect(x, y + h - 1, w, 1);
+  ctx.fillRect(x, y, 1, h);
+  ctx.fillRect(x + w - 1, y, 1, h);
+  ctx.fillStyle = '#f5c542';
+  ctx.fillRect(x + 3, y + 3, 2, h - 6);
+  ctx.fillRect(x + w - 5, y + 3, 2, h - 6);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffe794';
+  ctx.fillText(title, Math.round((VIEW_W - tw) / 2), y + h / 2 + 0.5);
+  ctx.restore();
+}
+
+/** 战斗选目标时的动态四角鎏金瞄准角标 */
+export function drawReticle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  tick: number,
+): void {
+  const pulse = Math.round(Math.sin(tick * 9) * 1.5);
+  const rx = x - 3 - pulse;
+  const ry = y - 3 - pulse;
+  const rw = w + 6 + pulse * 2;
+  const rh = h + 6 + pulse * 2;
+  const len = 7;
+  const drawCorner = (color: string, ox: number, oy: number) => {
+    ctx.fillStyle = color;
+    // 左上
+    ctx.fillRect(rx + ox, ry + oy, len, 2);
+    ctx.fillRect(rx + ox, ry + oy, 2, len);
+    // 右上
+    ctx.fillRect(rx + rw - len + ox, ry + oy, len, 2);
+    ctx.fillRect(rx + rw - 2 + ox, ry + oy, 2, len);
+    // 左下
+    ctx.fillRect(rx + ox, ry + rh - 2 + oy, len, 2);
+    ctx.fillRect(rx + ox, ry + rh - len + oy, 2, len);
+    // 右下
+    ctx.fillRect(rx + rw - len + ox, ry + rh - 2 + oy, len, 2);
+    ctx.fillRect(rx + rw - 2 + ox, ry + rh - len + oy, 2, len);
+  };
+  drawCorner('#090c18', 1, 1);
+  drawCorner('#f5c542', 0, 0);
+}
+
+/** 统一滚动列表的 ▲/▼ 提示与 当前/总数 */
+export function drawScrollArrows(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  topY: number,
+  botY: number,
+  canUp: boolean,
+  canDown: boolean,
+  idx: number,
+  total: number,
+): void {
+  if (total <= 0) return;
+  ctx.font = '8px sans-serif';
+  ctx.textBaseline = 'top';
+  if (canUp) {
+    ctx.fillStyle = '#f5c542';
+    ctx.fillText('▲', x, topY);
+  }
+  if (canDown) {
+    ctx.fillStyle = '#f5c542';
+    ctx.fillText('▼', x, botY);
+  }
+  const label = `${idx + 1}/${total}`;
+  const lw = ctx.measureText(label).width;
+  ctx.fillStyle = '#8fa9cc';
+  ctx.fillText(label, x + 8 - lw, Math.round((topY + botY) / 2));
 }
 
 /** 三套原创像素战斗远景背景 */
@@ -154,11 +253,21 @@ export function drawFullOceanBg(ctx: CanvasRenderingContext2D, tick: number): vo
     ctx.fillStyle = c;
     ctx.fillRect(0, i * 18, VIEW_W, 18);
   });
-  // 朝阳/落日与云
+  // 带淡金外晕的像素圆日（置于右侧远景天际）
+  const sx = 232;
+  const sy = 50;
+  ctx.fillStyle = 'rgba(255,226,153,0.22)';
+  ctx.fillRect(sx - 18, sy - 10, 36, 20);
+  ctx.fillRect(sx - 14, sy - 14, 28, 28);
+  ctx.fillRect(sx - 10, sy - 18, 20, 36);
   ctx.fillStyle = '#ffe299';
-  ctx.fillRect(190, 26, 26, 26);
+  ctx.fillRect(sx - 12, sy - 6, 24, 12);
+  ctx.fillRect(sx - 10, sy - 10, 20, 20);
+  ctx.fillRect(sx - 6, sy - 12, 12, 24);
   ctx.fillStyle = '#fff5cf';
-  ctx.fillRect(194, 30, 18, 18);
+  ctx.fillRect(sx - 8, sy - 4, 16, 8);
+  ctx.fillRect(sx - 6, sy - 6, 12, 12);
+  ctx.fillRect(sx - 4, sy - 8, 8, 16);
   ctx.fillStyle = '#eef8ff';
   const cx1 = Math.floor((tick * 4) % (VIEW_W + 44)) - 22;
   ctx.fillRect(cx1, 20, 32, 6);
@@ -191,7 +300,7 @@ export function drawFullOceanBg(ctx: CanvasRenderingContext2D, tick: number): vo
   // 金色海面反光
   ctx.fillStyle = 'rgba(255,226,153,0.35)';
   for (let row = 0; row < 6; row++) {
-    ctx.fillRect(194 - row * 4, 112 + row * 14, 18 + row * 8, 2);
+    ctx.fillRect(208 - row * 4, 112 + row * 14, 20 + row * 8, 2);
   }
 }
 

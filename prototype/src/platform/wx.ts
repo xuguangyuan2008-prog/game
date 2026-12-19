@@ -10,6 +10,8 @@ declare const wx: {
   setStorageSync(key: string, value: string): void;
   onTouchStart(cb: (e: { touches: { clientX: number; clientY: number }[] }) => void): void;
   onTouchEnd(cb: () => void): void;
+  onTouchCancel?(cb: () => void): void;
+  onHide?(cb: () => void): void;
   getSystemInfoSync(): { windowWidth: number; windowHeight: number; pixelRatio: number };
 };
 
@@ -23,6 +25,9 @@ export function createWxPlatform(): Platform {
   const ctx = canvas.getContext('2d')!;
   let inputCb: (a: InputAction) => void = () => {};
   let repeatTimer: ReturnType<typeof setInterval> | null = null;
+  const stopRepeat = () => {
+    if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+  };
 
   wx.onTouchStart((e) => {
     const t = e.touches[0];
@@ -36,14 +41,14 @@ export function createWxPlatform(): Platform {
     if (!action && y < 240) action = 'a';
     if (!action) return;
     inputCb(action);
-    if (repeatTimer) clearInterval(repeatTimer);
+    stopRepeat();
     if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
-      repeatTimer = setInterval(() => inputCb(action!), 160);
+      repeatTimer = setInterval(() => inputCb(action!), 130);
     }
   });
-  wx.onTouchEnd(() => {
-    if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
-  });
+  wx.onTouchEnd(stopRepeat);
+  if (typeof wx.onTouchCancel === 'function') wx.onTouchCancel(stopRepeat);
+  if (typeof wx.onHide === 'function') wx.onHide(stopRepeat);
 
   return {
     getContext: () => ctx,

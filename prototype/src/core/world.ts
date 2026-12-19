@@ -224,3 +224,13 @@ export function castFieldSkill(
   }
   return { ok: false, msg: '无法施展' };
 }
+
+/** 按主线进度返回当前目标提示 */
+export function currentObjective(flags: Record<string, boolean>, inventory: Inventory): string {
+  if (flags.bossDefeated) return '前往东海之滨东南渡口启程';
+  if ((inventory.dinghaizhu ?? 0) > 0) return '深入龙宫内殿挑战东海龙王';
+  if (flags.aobingDefeated) return '潜入龙宫外殿寻得【定海珠】';
+  if (flags.longnvJoined) return '前往东海之滨东侧漩涡击败敖丙';
+  if (flags.elderGift) return '从东门前往东海之滨寻找小龙女';
+  return '与陈塘关长老交谈了解海患';
+}

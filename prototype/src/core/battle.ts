@@ -50,6 +50,31 @@ export class Battle {
     return this.units.filter((u) => u.side === side && u.status !== 'dead');
   }
 
+  /** 只读查询接下来的行动顺位（含当前行动者 + 本回合余队 + 下一回合按敏捷排序） */
+  upcomingOrder(activeUid?: string | null, limit = 5): Unit[] {
+    if (limit <= 0) return [];
+    const out: Unit[] = [];
+    if (activeUid) {
+      const active = this.unit(activeUid);
+      if (active && active.status !== 'dead') out.push(active);
+    }
+    for (const uid of this.queue) {
+      if (out.length >= limit) return out;
+      const u = this.unit(uid);
+      if (u && u.status !== 'dead') out.push(u);
+    }
+    const nextRound = this.units
+      .filter((u) => u.status !== 'dead')
+      .sort((a, b) => agilityOf(b) - agilityOf(a) || (a.side === 'party' ? -1 : 1));
+    if (nextRound.length === 0) return out;
+    let idx = 0;
+    while (out.length < limit) {
+      out.push(nextRound[idx % nextRound.length]);
+      idx += 1;
+    }
+    return out;
+  }
+
   /** 推进到下一个需要玩家输入的我方单位；敌方自动行动；回合末结算异常状态 */
   advance(): StepResult {
     const events: BattleEvent[] = [];

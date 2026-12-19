@@ -15,13 +15,35 @@ export function createWebPlatform(): Platform {
     z: 'a', ' ': 'a', Z: 'a', Enter: 'start',
     x: 'b', Escape: 'b', X: 'b',
   };
+  const isDir = (a: InputAction) => a === 'up' || a === 'down' || a === 'left' || a === 'right';
+  let heldDir: InputAction | null = null;
+  let heldDirTimer: ReturnType<typeof setInterval> | null = null;
+  const clearHeldDir = () => {
+    heldDir = null;
+    if (heldDirTimer) { clearInterval(heldDirTimer); heldDirTimer = null; }
+  };
+
   window.addEventListener('keydown', (e) => {
     const action = keyMap[e.key];
-    if (action) {
-      e.preventDefault();
+    if (!action) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (isDir(action)) {
+      clearHeldDir();
+      heldDir = action;
+      inputCb(action);
+      heldDirTimer = setInterval(() => {
+        if (heldDir) inputCb(heldDir);
+      }, 130);
+    } else {
       inputCb(action);
     }
   });
+  window.addEventListener('keyup', (e) => {
+    const action = keyMap[e.key];
+    if (action && action === heldDir) clearHeldDir();
+  });
+  window.addEventListener('blur', clearHeldDir);
 
   // 触屏：命中控制区；按住方向键连发
   let repeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -46,9 +68,9 @@ export function createWebPlatform(): Platform {
     const action = hit(x, y);
     if (!action) return;
     inputCb(action);
-    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
+    if (isDir(action)) {
       if (repeatTimer) clearInterval(repeatTimer);
-      repeatTimer = setInterval(() => inputCb(action), 160);
+      repeatTimer = setInterval(() => inputCb(action), 130);
     }
   });
   const stopRepeat = () => {

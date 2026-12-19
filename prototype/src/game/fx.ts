@@ -1,57 +1,225 @@
-// 战斗表现层：消费 BattleEvent 事件流 → 飘字/受击闪白/破盾光环/震屏
-// 纯表现，不影响战斗逻辑；逻辑与表现分离便于 M3 替换正式美术动画
+// 战斗表现层：消费 BattleEvent 事件流 → 描边飘字/闪白/斩击弧光/像素粒子/破盾光环/后仰前冲/阵亡消散/震屏
+// 纯表现，不影响战斗逻辑；逻辑与表现分离便于 M3+ 迭代与后续迁入 Cocos
 
 import type { BattleEvent } from '../core/types.ts';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export type RectResolver = (uid: string) => Rect | null;
 
-interface Floater { x: number; y: number; text: string; color: string; age: number; ttl: number }
+interface Floater {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  age: number;
+  ttl: number;
+  rise: number;
+}
 interface Flash { rect: Rect; age: number; ttl: number; color: string }
 interface Ring { rect: Rect; age: number; ttl: number }
+interface Slash { rect: Rect; age: number; ttl: number }
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  age: number;
+  ttl: number;
+  cross?: boolean;
+  gravity?: number;
+}
+interface Recoil { age: number; ttl: number }
+interface Lunge { age: number; ttl: number; dirY: number }
+interface Dissolve { age: number; ttl: number }
 
 export class Fx {
   private floaters: Floater[] = [];
   private flashes: Flash[] = [];
   private rings: Ring[] = [];
+  private slashes: Slash[] = [];
+  private particles: Particle[] = [];
+  private recoils = new Map<string, Recoil>();
+  private lunges = new Map<string, Lunge>();
+  private dissolves = new Map<string, Dissolve>();
   private shakeMag = 0;
   private shakeAge = 0;
 
   push(events: BattleEvent[], resolve: RectResolver): void {
     for (const e of events) {
       const r = 'uid' in e ? resolve(e.uid) : null;
+      const isPartyCard = !!r && r.y >= 110;
       switch (e.t) {
         case 'damage':
           if (r) {
-            this.floaters.push({ x: r.x + r.w / 2, y: r.y, text: `-${e.amount}`, color: '#ff5544', age: 0, ttl: 0.9 });
+            const fy = isPartyCard ? r.y + 10 : r.y + 4;
+            const rise = isPartyCard ? 12 : 24;
+            this.floaters.push({
+              x: r.x + r.w / 2,
+              y: fy,
+              text: `-${e.amount}`,
+              color: isPartyCard ? '#ff7766' : '#ff5544',
+              age: 0,
+              ttl: 0.92,
+              rise,
+            });
             this.flashes.push({ rect: r, age: 0, ttl: 0.16, color: 'rgba(255,255,255,0.75)' });
+            if (!isPartyCard) {
+              this.slashes.push({ rect: r, age: 0, ttl: 0.22 });
+            }
+            if ('uid' in e) {
+              this.recoils.set(e.uid, { age: 0, ttl: 0.22 });
+            }
+            if (e.amount > 45 || (!isPartyCard && e.amount > 25)) {
+              this.spawnSparks(r.x + r.w / 2, r.y + r.h / 2, 6, ['#ffe794', '#ff8a33', '#fff7e8'], 55);
+            }
           }
           this.shakeMag = Math.max(this.shakeMag, e.amount > 40 ? 5 : 2.5);
           this.shakeAge = 0;
           break;
         case 'heal':
-          if (r && e.amount > 0) this.floaters.push({ x: r.x + r.w / 2, y: r.y, text: `+${e.amount}`, color: '#55dd77', age: 0, ttl: 0.9 });
+          if (r && e.amount > 0) {
+            const fy = isPartyCard ? r.y + 10 : r.y;
+            const rise = isPartyCard ? 12 : 20;
+            this.floaters.push({
+              x: r.x + r.w / 2,
+              y: fy,
+              text: `+${e.amount}`,
+              color: '#55ee88',
+              age: 0,
+              ttl: 0.9,
+              rise,
+            });
+            this.spawnHealParticles(r, 7);
+          }
           break;
         case 'status':
-          if (r) this.floaters.push({ x: r.x + r.w / 2, y: r.y - 8, text: '异常!', color: '#e8c840', age: 0, ttl: 1.0 });
+          if (r) {
+            this.floaters.push({
+              x: r.x + r.w / 2,
+              y: isPartyCard ? r.y + 8 : r.y - 6,
+              text: '异常!',
+              color: '#ffe766',
+              age: 0,
+              ttl: 1.0,
+              rise: isPartyCard ? 12 : 18,
+            });
+          }
           break;
         case 'cure':
-          if (r) this.floaters.push({ x: r.x + r.w / 2, y: r.y - 8, text: '解除', color: '#7fe7ff', age: 0, ttl: 0.9 });
+          if (r) {
+            this.floaters.push({
+              x: r.x + r.w / 2,
+              y: isPartyCard ? r.y + 8 : r.y - 6,
+              text: '解除',
+              color: '#7fe7ff',
+              age: 0,
+              ttl: 0.9,
+              rise: isPartyCard ? 12 : 18,
+            });
+          }
           break;
         case 'death':
-          if (r) this.flashes.push({ rect: r, age: 0, ttl: 0.4, color: 'rgba(20,20,20,0.85)' });
+          if (r) {
+            this.flashes.push({ rect: r, age: 0, ttl: 0.25, color: 'rgba(20,20,20,0.8)' });
+          }
+          if ('uid' in e) {
+            this.dissolves.set(e.uid, { age: 0, ttl: 0.42 });
+          }
           break;
         case 'shieldBreak':
-          if (r) this.rings.push({ rect: r, age: 0, ttl: 0.55 });
+          if (r) {
+            this.rings.push({ rect: r, age: 0, ttl: 0.55 });
+            this.spawnSparks(r.x + r.w / 2, r.y + r.h / 2, 14, ['#6fe4ff', '#ffffff', '#b5f3ff'], 88);
+          }
           this.shakeMag = 7;
           this.shakeAge = 0;
           break;
         case 'levelUp':
-          if (r) this.floaters.push({ x: r.x + r.w / 2, y: r.y - 10, text: 'LEVEL UP!', color: '#f5c542', age: 0, ttl: 1.2 });
+          if (r) {
+            this.floaters.push({
+              x: r.x + r.w / 2,
+              y: isPartyCard ? r.y + 4 : r.y - 10,
+              text: 'LEVEL UP!',
+              color: '#f5c542',
+              age: 0,
+              ttl: 1.2,
+              rise: isPartyCard ? 12 : 20,
+            });
+            this.spawnHealParticles(r, 8, '#f5c542');
+          }
           break;
         default:
           break;
       }
+    }
+  }
+
+  /** 触发单位攻击/施法前冲（默认向下朝我方） */
+  lunge(uid: string, dirY = 1): void {
+    this.lunges.set(uid, { age: 0, ttl: 0.24, dirY });
+  }
+
+  /** 获取单位受击后仰/攻击前冲偏移 */
+  unitOffset(uid: string): { x: number; y: number } {
+    let x = 0;
+    let y = 0;
+    const rec = this.recoils.get(uid);
+    if (rec && rec.age < rec.ttl) {
+      const k = 1 - rec.age / rec.ttl;
+      x += Math.round(Math.sin(rec.age * 85) * 4 * k);
+    }
+    const lng = this.lunges.get(uid);
+    if (lng && lng.age < lng.ttl) {
+      const p = lng.age / lng.ttl;
+      const tri = p < 0.45 ? p / 0.45 : (1 - p) / 0.55;
+      y += Math.round(tri * 8 * lng.dirY);
+    }
+    return { x, y };
+  }
+
+  /** 阵亡消散进度：0..1（未记录或已完成返回 1） */
+  dissolveProgress(uid: string): number {
+    const d = this.dissolves.get(uid);
+    if (!d) return 1;
+    return Math.min(1, d.age / d.ttl);
+  }
+
+  private spawnSparks(cx: number, cy: number, count: number, palette: string[], speed: number): void {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + ((i % 3) - 1) * 0.16;
+      const spd = speed * (0.55 + (i % 4) * 0.18);
+      this.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - 12,
+        size: i % 3 === 0 ? 3 : 2,
+        color: palette[i % palette.length],
+        age: 0,
+        ttl: 0.36 + (i % 3) * 0.08,
+        gravity: 90,
+      });
+    }
+  }
+
+  private spawnHealParticles(r: Rect, count: number, mainColor = '#55ee88'): void {
+    for (let i = 0; i < count; i++) {
+      const px = r.x + 8 + ((i * (r.w - 16)) / Math.max(1, count - 1));
+      const py = r.y + r.h * 0.65 - (i % 2) * 6;
+      this.particles.push({
+        x: px,
+        y: py,
+        vx: ((i % 3) - 1) * 4,
+        vy: -24 - (i % 3) * 8,
+        size: 2,
+        color: i % 2 === 0 ? mainColor : '#ffe794',
+        age: 0,
+        ttl: 0.55 + (i % 3) * 0.09,
+        cross: true,
+        gravity: -8,
+      });
     }
   }
 
@@ -63,6 +231,29 @@ export class Fx {
     this.floaters = step(this.floaters);
     this.flashes = step(this.flashes);
     this.rings = step(this.rings);
+    this.slashes = step(this.slashes);
+
+    for (const p of this.particles) {
+      p.age += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.gravity) p.vy += p.gravity * dt;
+    }
+    this.particles = this.particles.filter((p) => p.age < p.ttl);
+
+    for (const [uid, rec] of this.recoils) {
+      rec.age += dt;
+      if (rec.age >= rec.ttl) this.recoils.delete(uid);
+    }
+    for (const [uid, lng] of this.lunges) {
+      lng.age += dt;
+      if (lng.age >= lng.ttl) this.lunges.delete(uid);
+    }
+    for (const [uid, dis] of this.dissolves) {
+      dis.age += dt;
+      if (dis.age >= dis.ttl) this.dissolves.delete(uid);
+    }
+
     this.shakeAge += dt;
     if (this.shakeAge > 0.3) this.shakeMag = 0;
   }
@@ -75,12 +266,34 @@ export class Fx {
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
+    // 1. 闪白层
     for (const f of this.flashes) {
       ctx.fillStyle = f.color;
       ctx.globalAlpha = 1 - f.age / f.ttl;
       ctx.fillRect(f.rect.x, f.rect.y, f.rect.w, f.rect.h);
       ctx.globalAlpha = 1;
     }
+
+    // 2. 斜向白金像素斩击弧光
+    for (const s of this.slashes) {
+      const k = s.age / s.ttl;
+      ctx.globalAlpha = 1 - k;
+      const steps = 10;
+      const prog = Math.min(1, k * 1.45);
+      for (let i = 0; i < steps; i++) {
+        const t = (i / steps) * prog;
+        const sx = Math.round(s.rect.x + s.rect.w * (0.85 - t * 0.72));
+        const sy = Math.round(s.rect.y + s.rect.h * (0.14 + t * 0.72));
+        const thick = i > steps * 0.3 && i < steps * 0.8 ? 3 : 2;
+        ctx.fillStyle = i % 2 === 0 ? '#fff7e8' : '#f5c542';
+        ctx.fillRect(sx, sy, thick, thick);
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(sx + 1, sy - 1, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 3. 破盾扩散光环
     for (const r of this.rings) {
       const k = r.age / r.ttl;
       ctx.strokeStyle = '#7fe7ff';
@@ -90,14 +303,39 @@ export class Fx {
       ctx.strokeRect(r.rect.x - pad, r.rect.y - pad, r.rect.w + pad * 2, r.rect.h + pad * 2);
       ctx.globalAlpha = 1;
     }
+
+    // 4. 爆发/治疗像素粒子
+    for (const p of this.particles) {
+      const k = p.age / p.ttl;
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = p.color;
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
+      if (p.cross) {
+        ctx.fillRect(px - 2, py, 5, 1);
+        ctx.fillRect(px, py - 2, 1, 5);
+      } else {
+        ctx.fillRect(px, py, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 5. 高可读性深色描边飘字（前 0.12s 轻微弹跳上冲）
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textBaseline = 'top';
     for (const f of this.floaters) {
       const k = f.age / f.ttl;
+      const bounce = f.age < 0.12 ? Math.sin((f.age / 0.12) * Math.PI) * 5 : 0;
+      const tx = Math.round(f.x - ctx.measureText(f.text).width / 2);
+      const ty = Math.round(f.y - 6 - k * f.rise - bounce);
       ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+      ctx.fillStyle = '#090c18';
+      ctx.fillText(f.text, tx - 1, ty);
+      ctx.fillText(f.text, tx + 1, ty);
+      ctx.fillText(f.text, tx, ty - 1);
+      ctx.fillText(f.text, tx, ty + 1);
       ctx.fillStyle = f.color;
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textBaseline = 'top';
-      const w = ctx.measureText(f.text).width;
-      ctx.fillText(f.text, f.x - w / 2, f.y - 14 - k * 22);
+      ctx.fillText(f.text, tx, ty);
       ctx.globalAlpha = 1;
     }
   }
@@ -106,6 +344,11 @@ export class Fx {
     this.floaters = [];
     this.flashes = [];
     this.rings = [];
+    this.slashes = [];
+    this.particles = [];
+    this.recoils.clear();
+    this.lunges.clear();
+    this.dissolves.clear();
     this.shakeMag = 0;
   }
 }

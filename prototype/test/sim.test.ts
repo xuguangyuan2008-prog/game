@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Battle } from '../src/core/battle.ts';
 import { makeRNG } from '../src/core/rng.ts';
 import { learnInitialSkills, makeEnemyUnit, makePartyUnit } from '../src/core/progression.ts';
-import { characters, enemyDefs, items, skills } from '../src/game/data.ts';
+import { characters, enemyDefs, equips, items, skills } from '../src/game/data.ts';
 import type { Inventory, PlayerAction, Unit } from '../src/core/types.ts';
 
 function policy(battle: Battle, actor: Unit, inventory: Inventory): PlayerAction {
@@ -26,7 +26,7 @@ function policy(battle: Battle, actor: Unit, inventory: Inventory): PlayerAction
 }
 
 function runBoss(seed: number, inventory: Inventory, maxRounds = 80) {
-  const party = [makePartyUnit(characters.nezha, 15), makePartyUnit(characters.longnv, 15)];
+  const party = [makePartyUnit(characters.nezha, 15, equips), makePartyUnit(characters.longnv, 15, equips)];
   party.forEach((u) => learnInitialSkills(u, skills));
   const boss = makeEnemyUnit(enemyDefs.donghai_longwang);
   const battle = new Battle(party, [boss], makeRNG(seed), { skills, items, enemyDefs, inventory });

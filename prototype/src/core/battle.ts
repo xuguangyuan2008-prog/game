@@ -9,7 +9,7 @@ import type {
 } from './types.ts';
 import type { RNG } from './rng.ts';
 import {
-  applyDamageMods, enemySkillPower, fleeChance, physicalBase, skillPower,
+  agilityOf, applyDamageMods, enemySkillPower, fleeChance, physicalBase, skillPower,
 } from './formulas.ts';
 import { gainExp } from './progression.ts';
 
@@ -64,7 +64,7 @@ export class Battle {
         this.round += 1;
         this.queue = this.units
           .filter((u) => u.status !== 'dead')
-          .sort((a, b) => b.base.agility - a.base.agility || (a.side === 'party' ? -1 : 1))
+          .sort((a, b) => agilityOf(b) - agilityOf(a) || (a.side === 'party' ? -1 : 1))
           .map((u) => u.uid);
       }
       const uid = this.queue.shift()!;
@@ -127,12 +127,20 @@ export class Battle {
           for (const t of targets) this.heal(events, t, power);
         } else if (sd.kind === 'cure' && sd.cures) {
           const t = this.unit(action.targetUid ?? u.uid);
-          if (t && t.status === sd.cures) {
+          if (sd.cures === 'dead') {
+            if (t && t.status === 'dead') {
+              t.status = 'none';
+              t.hp = Math.max(1, Math.floor(t.base.hp / 2));
+              events.push({ t: 'cure', uid: t.uid }, { t: 'heal', uid: t.uid, amount: t.hp }, { t: 'msg', text: `${t.name}被复活了！` });
+            } else events.push({ t: 'msg', text: '没有效果。' });
+          } else if (t && t.status === sd.cures) {
             t.status = 'none';
             events.push({ t: 'cure', uid: t.uid }, { t: 'msg', text: `${t.name}的${statusName(sd.cures)}解除了！` });
           } else {
             events.push({ t: 'msg', text: '没有效果。' });
           }
+        } else if (sd.kind === 'buff' && sd.effect === 'ward') {
+          events.push({ t: 'ward' }, { t: 'msg', text: `${u.name}布下驱妖结界，短期内妖魔不敢靠近！` });
         }
         break;
       }
@@ -270,6 +278,9 @@ export class Battle {
       const exp = enemies.reduce((s, e) => s + (this.deps.enemyDefs[e.defId]?.exp ?? 0), 0);
       const gold = enemies.reduce((s, e) => s + (this.deps.enemyDefs[e.defId]?.gold ?? 0), 0);
       events.push({ t: 'msg', text: '战斗胜利！' });
+      for (const e of enemies) {
+        for (const d of this.deps.enemyDefs[e.defId]?.drops ?? []) events.push({ t: 'drop', itemId: d });
+      }
       for (const p of this.units.filter((u) => u.side === 'party')) {
         events.push(...gainExp(p, exp, this.deps.skills));
       }

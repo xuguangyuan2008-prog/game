@@ -1,12 +1,32 @@
 // 角色工厂与自动成长（原版无手动加点，见调研·七.1）
 
-import type { BattleEvent, CharacterDef, EnemyDef, SkillDef, Unit } from './types.ts';
+import type { BattleEvent, CharacterDef, EnemyDef, EquipDef, EquipSlot, SkillDef, Unit } from './types.ts';
 import { expNeed } from './formulas.ts';
 
 let uidSeq = 0;
 export const resetUid = () => { uidSeq = 0; };
 
-export function makePartyUnit(def: CharacterDef, level = def.joinLevel): Unit {
+/** 装备面板重算：攻/防/敏加成全部来自三槽装备 */
+export function recomputeEquips(u: Unit, table: Record<string, EquipDef>): void {
+  let atk = 0, def = 0, agi = 0;
+  for (const id of Object.values(u.equips ?? {})) {
+    const e = id ? table[id] : undefined;
+    if (!e) continue;
+    atk += e.atk ?? 0;
+    def += e.def ?? 0;
+    agi += e.agi ?? 0;
+  }
+  u.atkBonus = atk;
+  u.defBonus = def;
+  u.agiBonus = agi;
+}
+
+/** 角色/槽位限制校验 */
+export function canEquip(e: EquipDef, charId: string, slot: EquipSlot): boolean {
+  return e.slot === slot && (!e.forChar || e.forChar.includes(charId));
+}
+
+export function makePartyUnit(def: CharacterDef, level = def.joinLevel, equips: Record<string, EquipDef> = {}): Unit {
   const lv = level - def.joinLevel;
   const stats = {
     hp: def.base.hp + def.growth.hp * lv,
@@ -16,7 +36,7 @@ export function makePartyUnit(def: CharacterDef, level = def.joinLevel): Unit {
     constitution: def.base.constitution + def.growth.constitution * lv,
     spirit: def.base.spirit + def.growth.spirit * lv,
   };
-  return {
+  const u: Unit = {
     uid: `p${++uidSeq}_${def.id}`,
     defId: def.id,
     name: def.name,
@@ -26,8 +46,10 @@ export function makePartyUnit(def: CharacterDef, level = def.joinLevel): Unit {
     base: stats,
     hp: stats.hp,
     mp: stats.mp,
-    atkBonus: def.weapon.atk,
-    defBonus: def.armor.def,
+    atkBonus: 0,
+    defBonus: 0,
+    agiBonus: 0,
+    equips: { ...def.initialEquips },
     status: 'none',
     skills: [],
     defending: false,
@@ -35,6 +57,8 @@ export function makePartyUnit(def: CharacterDef, level = def.joinLevel): Unit {
     skillSet: def.skillSet,
     color: def.color,
   };
+  recomputeEquips(u, equips);
+  return u;
 }
 
 export function makeEnemyUnit(def: EnemyDef, index = 0): Unit {
@@ -50,6 +74,7 @@ export function makeEnemyUnit(def: EnemyDef, index = 0): Unit {
     mp: def.stats.mp,
     atkBonus: 0,
     defBonus: 0,
+    agiBonus: 0,
     status: 'none',
     skills: [],
     shieldItem: def.shieldItem,

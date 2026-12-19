@@ -9,6 +9,7 @@ import type { SkillDef, Unit } from './types.ts';
 
 export const atkOf = (u: Unit): number => u.base.strength + u.atkBonus;
 export const defOf = (u: Unit): number => u.base.constitution + u.defBonus;
+export const agilityOf = (u: Unit): number => u.base.agility + u.agiBonus;
 
 /** 物理基础伤害：(攻-防)×随机(0.9~1.1)，攻防倒挂时保底削韧伤害 */
 export function physicalBase(attacker: Unit, target: Unit, rng: RNG): number {
@@ -44,7 +45,7 @@ export const expNeed = (level: number): number => 40 + 12 * level;
 
 /** 逃跑成功率：基础50%，按双方平均敏捷差修正，Boss 战禁逃 */
 export function fleeChance(party: Unit[], enemies: Unit[]): number {
-  const avg = (us: Unit[]) => us.reduce((s, u) => s + u.base.agility, 0) / Math.max(1, us.length);
+  const avg = (us: Unit[]) => us.reduce((s, u) => s + agilityOf(u), 0) / Math.max(1, us.length);
   const c = 0.5 + (avg(party) - avg(enemies)) * 0.01;
   return Math.min(0.9, Math.max(0.25, c));
 }

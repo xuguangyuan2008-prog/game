@@ -1,6 +1,6 @@
 // Web 平台实现：键盘 + 触屏虚拟按键
 
-import { CTRL, VIEW_H, VIEW_W, type InputAction, type Platform } from './platform.ts';
+import { CTRL, VIEW_H, VIEW_W, type InputAction, type Platform, type SynthCtx } from './platform.ts';
 
 export function createWebPlatform(): Platform {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -64,5 +64,10 @@ export function createWebPlatform(): Platform {
     storageSet: (k, v) => localStorage.setItem(k, v),
     onInput: (cb) => { inputCb = cb; },
     raf: (cb) => requestAnimationFrame(cb),
+    createAudio: (): SynthCtx | null => {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      try { return new AC() as unknown as SynthCtx; } catch { return null; }
+    },
   };
 }

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { Battle } from '../src/core/battle.ts';
 import { makeRNG } from '../src/core/rng.ts';
 import { gainExp, learnInitialSkills, makeEnemyUnit, makePartyUnit } from '../src/core/progression.ts';
-import { characters, enemyDefs, items, skills } from '../src/game/data.ts';
+import { characters, enemyDefs, equips, items, skills } from '../src/game/data.ts';
 import type { Inventory, Unit } from '../src/core/types.ts';
 
 function setup(opts: { boss?: boolean; inventory?: Inventory; seed?: number } = {}) {
-  const nezha = makePartyUnit(characters.nezha, 15);
-  const longnv = makePartyUnit(characters.longnv, 15);
+  const nezha = makePartyUnit(characters.nezha, 15, equips);
+  const longnv = makePartyUnit(characters.longnv, 15, equips);
   learnInitialSkills(nezha, skills);
   learnInitialSkills(longnv, skills);
   const party = [nezha, longnv];
@@ -23,7 +23,7 @@ function setup(opts: { boss?: boolean; inventory?: Inventory; seed?: number } = 
 }
 
 test('敏捷决定出手顺序：夜叉(32)先于哪吒(30)', () => {
-  const nezha = makePartyUnit(characters.nezha); // agi 30+2*0=30
+  const nezha = makePartyUnit(characters.nezha, characters.nezha.joinLevel, equips); // agi 30
   const yecha = makeEnemyUnit(enemyDefs.yecha); // agi 32
   const battle = new Battle([nezha], [yecha], makeRNG(1), { skills, items, enemyDefs, inventory: {} });
   const step = battle.advance();
@@ -134,7 +134,7 @@ test('Boss 战禁止逃跑', () => {
 });
 
 test('升级自动成长并按等级习得法术（小龙女 Lv15 会还原术）', () => {
-  const u = makePartyUnit(characters.longnv, 12);
+  const u = makePartyUnit(characters.longnv, 12, equips);
   learnInitialSkills(u, skills);
   assert.ok(u.skills.includes('tishen'));
   assert.ok(!u.skills.includes('huanyuan'));

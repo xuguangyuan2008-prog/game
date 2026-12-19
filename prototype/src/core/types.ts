@@ -16,7 +16,7 @@ export interface BaseStats {
 }
 
 export type SkillTarget = 'enemy' | 'allEnemies' | 'ally' | 'allAllies' | 'self';
-export type SkillKind = 'damage' | 'heal' | 'cure';
+export type SkillKind = 'damage' | 'heal' | 'cure' | 'buff';
 
 export interface SkillDef {
   id: string;
@@ -28,10 +28,28 @@ export interface SkillDef {
   /** 效果公式：base + perLevel × 施法者等级（调研·六.4） */
   power?: { base: number; perLevel: number };
   cures?: Status;
+  /** buff 类效果：ward=大地图不遇敌步数 */
+  effect?: 'ward';
   desc: string;
 }
 
 export type ItemKind = 'heal' | 'cure' | 'treasure';
+
+/** 装备三槽：武器/防具/鞋具坐骑（调研·七.3） */
+export type EquipSlot = 'weapon' | 'armor' | 'shoes';
+
+export interface EquipDef {
+  id: string;
+  name: string;
+  slot: EquipSlot;
+  atk?: number;
+  def?: number;
+  agi?: number;
+  /** 限定角色 id；空为通用 */
+  forChar?: string[];
+  price?: number;
+  desc: string;
+}
 
 export interface ItemDef {
   id: string;
@@ -67,6 +85,8 @@ export interface EnemyDef {
   isBoss?: boolean;
   skill?: EnemySkill;
   attackInflicts?: { status: Status; chance: number };
+  /** 胜利掉落装备 id */
+  drops?: string[];
   color: string;
 }
 
@@ -78,8 +98,8 @@ export interface CharacterDef {
   /** 每级自动成长值（原版为自动成长，无手动加点，见调研·七.1） */
   growth: BaseStats;
   skillSet: string[];
-  weapon: { name: string; atk: number };
-  armor: { name: string; def: number };
+  /** 初始装备 id（三槽） */
+  initialEquips: Partial<Record<EquipSlot, string>>;
   color: string;
 }
 
@@ -97,6 +117,9 @@ export interface Unit {
   mp: number;
   atkBonus: number;
   defBonus: number;
+  agiBonus: number;
+  /** 仅我方：三槽装备 id */
+  equips?: Partial<Record<EquipSlot, string>>;
   status: Status;
   skills: string[];
   /** 仅敌方 Boss：未破除的护盾秘宝 id */
@@ -120,6 +143,8 @@ export type BattleEvent =
   | { t: 'cure'; uid: string }
   | { t: 'death'; uid: string }
   | { t: 'shieldBreak'; uid: string }
+  | { t: 'ward' }
+  | { t: 'drop'; itemId: string }
   | { t: 'exp'; uid: string; amount: number }
   | { t: 'levelUp'; uid: string; level: number; learned: string[] }
   | { t: 'win'; gold: number }

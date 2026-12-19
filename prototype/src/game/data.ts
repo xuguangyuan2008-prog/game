@@ -1,10 +1,11 @@
 // 数据装配：JSON 配置 → 类型化定义（M1 将支持云端热更下发）
 
-import type { CharacterDef, EnemyDef, ItemDef, SkillDef } from '../core/types.ts';
+import type { CharacterDef, EnemyDef, EquipDef, ItemDef, SkillDef } from '../core/types.ts';
 import charactersJson from '../data/characters.json' with { type: 'json' };
 import skillsJson from '../data/skills.json' with { type: 'json' };
 import itemsJson from '../data/items.json' with { type: 'json' };
 import enemiesJson from '../data/enemies.json' with { type: 'json' };
+import equipsJson from '../data/equips.json' with { type: 'json' };
 import mapJson from '../data/map.json' with { type: 'json' };
 import dialogsJson from '../data/dialogs.json' with { type: 'json' };
 
@@ -12,6 +13,7 @@ export const characters = charactersJson as unknown as Record<string, CharacterD
 export const skills = skillsJson as unknown as Record<string, SkillDef>;
 export const items = itemsJson as unknown as Record<string, ItemDef>;
 export const enemyDefs = enemiesJson as unknown as Record<string, EnemyDef>;
+export const equips = equipsJson as unknown as Record<string, EquipDef>;
 export const dialogs = dialogsJson as unknown as Record<string, string[]>;
 
 export interface MapEvent {

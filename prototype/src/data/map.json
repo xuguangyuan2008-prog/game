@@ -24,6 +24,9 @@
     "5,3":  { "type": "npc", "dialog": "elder", "altDialog": "elder_after", "altFlag": "bossDefeated" },
     "13,9": { "type": "npc", "dialog": "longnv", "once": true, "join": "longnv" },
     "17,6": { "type": "chest", "item": "dinghaizhu", "qty": 1, "dialog": "chest_dinghaizhu", "once": true },
+    "6,1": { "type": "chest", "item": "huojianqiang", "qty": 1, "dialog": "chest_huojianqiang", "once": true },
+    "15,10": { "type": "chest", "item": "fenghuolun", "qty": 1, "dialog": "chest_fenghuolun", "once": true },
+    "18,7": { "type": "chest", "item": "longjinbian", "qty": 1, "dialog": "chest_longjinbian", "once": true },
     "17,12": { "type": "boss", "enemy": "donghai_longwang", "flag": "bossDefeated", "once": true },
     "18,13": { "type": "exit", "requires": "bossDefeated", "lockedDialog": "exit_locked" }
   },

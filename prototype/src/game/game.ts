@@ -2,11 +2,13 @@
 // 场景：title → map ⇄ dialog/battle/menu → ending/gameover
 
 import { Battle, statusName } from '../core/battle.ts';
-import type { BattleEvent, PlayerAction, Unit } from '../core/types.ts';
+import type { BattleEvent, EquipSlot, PlayerAction, Unit } from '../core/types.ts';
 import { makeRNG, type RNG } from '../core/rng.ts';
-import { makeEnemyUnit, makePartyUnit, learnInitialSkills } from '../core/progression.ts';
-import { atkOf, defOf, expNeed } from '../core/formulas.ts';
-import { characters, dialogs, enemyDefs, items, mapData, skills } from './data.ts';
+import { canEquip, makeEnemyUnit, makePartyUnit, learnInitialSkills, recomputeEquips } from '../core/progression.ts';
+import { agilityOf, atkOf, defOf, expNeed } from '../core/formulas.ts';
+import { characters, dialogs, enemyDefs, equips, items, mapData, skills } from './data.ts';
+import { Fx, type Rect } from './fx.ts';
+import { AudioBus } from './audio.ts';
 import { CTRL, CTRL_H, GAME_H, VIEW_H, VIEW_W, type InputAction, type Platform } from '../platform/platform.ts';
 
 type Scene = 'title' | 'map' | 'dialog' | 'battle' | 'menu' | 'gameover' | 'ending';
@@ -14,11 +16,14 @@ type Scene = 'title' | 'map' | 'dialog' | 'battle' | 'menu' | 'gameover' | 'endi
 interface GameState {
   party: Unit[];
   inventory: Record<string, number>;
+  equipBag: Record<string, number>;
   gold: number;
   flags: Record<string, boolean>;
   opened: string[];
   pos: { x: number; y: number };
   dir: 'up' | 'down' | 'left' | 'right';
+  wardSteps: number;
+  sound: boolean;
 }
 
 const SAVE_KEY = 'nezha_m0_save_v1';
@@ -53,14 +58,36 @@ export class Game {
 
   // 菜单
   private menuSel = 0;
+  private menuMode: 'main' | 'status' | 'equip' | 'slot' | 'list' = 'main';
+  private equipChar = 0;
+  private equipSlot = 0;
+  private equipListSel = 0;
+
+  // 表现层
+  private fx = new Fx();
+  private audio: AudioBus;
+  private bAuto = false;
+  private autoTimer = 0;
+  private lastTs = 0;
 
   private platform: Platform;
 
   constructor(platform: Platform) {
     this.platform = platform;
+    this.audio = new AudioBus(platform.createAudio());
     this.hasSave = !!platform.storageGet(SAVE_KEY);
     platform.onInput((a) => this.input(a));
-    const loop = () => {
+    const loop = (ts: number) => {
+      const dt = Math.min(0.05, this.lastTs ? (ts - this.lastTs) / 1000 : 0.016);
+      this.lastTs = ts;
+      this.fx.update(dt);
+      this.audio.enabled = this.state.sound;
+      this.audio.update();
+      this.audio.setMusic(this.scene === 'battle' ? 'battle' : this.scene === 'gameover' || this.scene === 'ending' ? null : 'map');
+      if (this.bAuto && this.scene === 'battle' && this.bMode === 'msg') {
+        this.autoTimer += dt;
+        if (this.autoTimer > 0.7) { this.autoTimer = 0; this.advancePage(); }
+      }
       this.render(platform.getContext());
       platform.raf(loop);
     };
@@ -68,22 +95,29 @@ export class Game {
   }
 
   private freshState(): GameState {
-    const nezha = makePartyUnit(characters.nezha);
+    const nezha = makePartyUnit(characters.nezha, characters.nezha.joinLevel, equips);
     learnInitialSkills(nezha, skills);
     return {
       party: [nezha],
       inventory: { jinchuangyao: 4, jieducao: 2 },
+      equipBag: {},
       gold: 60,
       flags: {},
       opened: [],
       pos: { ...mapData.start },
       dir: 'down',
+      wardSteps: 0,
+      sound: true,
     };
   }
 
   // ================= 输入 =================
 
   input(a: InputAction): void {
+    this.audio.resume();
+    if (a === 'a') this.audio.sfx('confirm');
+    else if (a === 'b') this.audio.sfx('cancel');
+    else if (a !== 'start') this.audio.sfx('cursor');
     switch (this.scene) {
       case 'title': return this.inputTitle(a);
       case 'map': return this.inputMap(a);
@@ -119,7 +153,7 @@ export class Game {
   }
 
   private inputMap(a: InputAction): void {
-    if (a === 'start') { this.scene = 'menu'; this.menuSel = 0; return; }
+    if (a === 'start') { this.scene = 'menu'; this.menuMode = 'main'; this.menuSel = 0; return; }
     const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
     if (a in d) {
       const [dx, dy] = d[a as keyof typeof d];
@@ -140,17 +174,74 @@ export class Game {
   }
 
   private inputMenu(a: InputAction): void {
-    if (a === 'b' || a === 'start') { this.scene = 'map'; return; }
-    if (a === 'up') this.menuSel = (this.menuSel + 2) % 3;
-    if (a === 'down') this.menuSel = (this.menuSel + 1) % 3;
-    if (a === 'a') {
-      if (this.menuSel === 0) { this.save(); this.scene = 'map'; this.openDialog(dialogs.saved); }
-      else if (this.menuSel === 1) {
-        const ok = this.load();
-        this.scene = 'map';
-        this.openDialog(ok ? dialogs.loaded : dialogs.no_save);
-      } else this.scene = 'map';
+    const party = this.state.party;
+    if (this.menuMode === 'main') {
+      if (a === 'b' || a === 'start') { this.scene = 'map'; return; }
+      if (a === 'up') this.menuSel = (this.menuSel + 4) % 6;
+      if (a === 'down') this.menuSel = (this.menuSel + 2) % 6;
+      if (a === 'left' || a === 'right') this.menuSel = this.menuSel ^ 1;
+      if (a === 'a') {
+        if (this.menuSel === 0) this.menuMode = 'status';
+        else if (this.menuSel === 1) { this.menuMode = 'equip'; this.equipChar = 0; }
+        else if (this.menuSel === 2) { this.save(); this.scene = 'map'; this.openDialog(dialogs.saved); }
+        else if (this.menuSel === 3) {
+          const ok = this.load();
+          this.scene = 'map';
+          this.openDialog(ok ? dialogs.loaded : dialogs.no_save);
+        } else if (this.menuSel === 4) this.state.sound = !this.state.sound;
+        else this.scene = 'map';
+      }
+      return;
     }
+    if (this.menuMode === 'status') {
+      if (a === 'b') this.menuMode = 'main';
+      return;
+    }
+    if (this.menuMode === 'equip') {
+      if (a === 'b') { this.menuMode = 'main'; return; }
+      if (a === 'up' || a === 'left') this.equipChar = (this.equipChar + party.length - 1) % party.length;
+      if (a === 'down' || a === 'right') this.equipChar = (this.equipChar + 1) % party.length;
+      if (a === 'a') { this.menuMode = 'slot'; this.equipSlot = 0; }
+      return;
+    }
+    if (this.menuMode === 'slot') {
+      if (a === 'b') { this.menuMode = 'equip'; return; }
+      if (a === 'up') this.equipSlot = (this.equipSlot + 2) % 3;
+      if (a === 'down') this.equipSlot = (this.equipSlot + 1) % 3;
+      if (a === 'a') { this.menuMode = 'list'; this.equipListSel = 0; }
+      return;
+    }
+    // list
+    const list = this.equipCandidates();
+    if (a === 'b') { this.menuMode = 'slot'; return; }
+    if (a === 'up') this.equipListSel = (this.equipListSel + list.length - 1) % list.length;
+    if (a === 'down') this.equipListSel = (this.equipListSel + 1) % list.length;
+    if (a === 'a') {
+      this.doEquip(party[this.equipChar], (['weapon', 'armor', 'shoes'] as EquipSlot[])[this.equipSlot], list[this.equipListSel]);
+      this.menuMode = 'slot';
+    }
+  }
+
+  private equipCandidates(): (string | null)[] {
+    const u = this.state.party[this.equipChar];
+    const slot = (['weapon', 'armor', 'shoes'] as EquipSlot[])[this.equipSlot];
+    const bag = Object.keys(this.state.equipBag).filter((id) => this.state.equipBag[id] > 0 && canEquip(equips[id], u.defId, slot));
+    return [null, ...bag];
+  }
+
+  private doEquip(u: Unit, slot: EquipSlot, id: string | null): void {
+    const bag = this.state.equipBag;
+    const old = u.equips?.[slot];
+    if (old) bag[old] = (bag[old] ?? 0) + 1;
+    const eq = { ...u.equips };
+    if (id) {
+      bag[id] = (bag[id] ?? 0) - 1;
+      if (bag[id] <= 0) delete bag[id];
+      eq[slot] = id;
+    } else delete eq[slot];
+    u.equips = eq;
+    recomputeEquips(u, equips);
+    this.save();
   }
 
   // ================= 地图 =================
@@ -194,7 +285,8 @@ export class Game {
         const dlgKey = ev.altFlag && st.flags[ev.altFlag] && ev.altDialog ? ev.altDialog : ev.dialog!;
         this.openDialog(dialogs[dlgKey], () => {
           if (ev.join && !st.party.some((u) => u.defId === ev.join)) {
-            const nu = makePartyUnit(characters[ev.join]);
+            const cd = characters[ev.join];
+            const nu = makePartyUnit(cd, cd.joinLevel, equips);
             learnInitialSkills(nu, skills);
             st.party.push(nu);
           }
@@ -204,7 +296,8 @@ export class Game {
         return;
       }
       case 'chest':
-        st.inventory[ev.item!] = (st.inventory[ev.item!] ?? 0) + (ev.qty ?? 1);
+        if (equips[ev.item!]) st.equipBag[ev.item!] = (st.equipBag[ev.item!] ?? 0) + (ev.qty ?? 1);
+        else st.inventory[ev.item!] = (st.inventory[ev.item!] ?? 0) + (ev.qty ?? 1);
         st.opened.push(key);
         this.save();
         this.openDialog(dialogs[ev.dialog!]);
@@ -225,6 +318,7 @@ export class Game {
   }
 
   private rollEncounter(x: number): void {
+    if (this.state.wardSteps > 0) { this.state.wardSteps -= 1; return; }
     const zone = x >= 13 ? mapData.encounters.shore : mapData.encounters.field;
     if (this.rng.chance(zone.rate)) {
       const group = zone.groups[this.rng.int(0, zone.groups.length - 1)];
@@ -250,6 +344,9 @@ export class Game {
     this.winFlag = winFlag ?? null;
     this.bDone = null;
     this.bGold = 0;
+    this.bAuto = false;
+    this.autoTimer = 0;
+    this.fx.clear();
     this.scene = 'battle';
     this.bMode = 'msg';
     this.pumpBattle();
@@ -274,6 +371,7 @@ export class Game {
   }
 
   private pushPages(events: BattleEvent[]): void {
+    this.fx.push(events, (uid) => this.unitRect(uid));
     const lines: string[] = [];
     for (const e of events) {
       if (e.t === 'msg') lines.push(e.text);
@@ -282,11 +380,34 @@ export class Game {
         const u = this.battle!.unit(e.uid);
         lines.push(`${u?.name} 升到了 Lv.${e.level}！`);
         if (e.learned.length) lines.push(`习得法术：${e.learned.join('、')}！`);
-      } else if (e.t === 'win') { this.bGold = e.gold; lines.push(`获得 ${e.gold} 两银子。`); }
+        this.audio.sfx('levelup');
+      } else if (e.t === 'win') { this.bGold = e.gold; lines.push(`获得 ${e.gold} 两银子。`); this.audio.sfx('win'); }
+      else if (e.t === 'lose') this.audio.sfx('lose');
+      else if (e.t === 'drop') lines.push(`获得装备：${equips[e.itemId]?.name ?? e.itemId}！（菜单→装备 换装）`);
+      else if (e.t === 'ward') this.state.wardSteps = 100;
+      else if (e.t === 'damage') this.audio.sfx('hit');
+      else if (e.t === 'heal') this.audio.sfx('heal');
+      else if (e.t === 'shieldBreak') this.audio.sfx('shield');
     }
     this.bPages = [];
     for (let i = 0; i < lines.length; i += 3) this.bPages.push(lines.slice(i, i + 3).join('\n'));
     this.bPage = 0;
+  }
+
+  /** 战斗单位屏幕矩形（FX 飘字/闪白定位，与 drawBattle 布局一致） */
+  private unitRect(uid: string): Rect | null {
+    const b = this.battle;
+    if (!b) return null;
+    const enemies = b.units.filter((u) => u.side === 'enemy');
+    const ei = enemies.findIndex((u) => u.uid === uid);
+    if (ei >= 0) {
+      const size = enemies[ei].isBoss ? 72 : 48;
+      return { x: 30 + ei * 76, y: 14 + (72 - size) / 2, w: size, h: size };
+    }
+    const party = b.units.filter((u) => u.side === 'party');
+    const pi = party.findIndex((u) => u.uid === uid);
+    if (pi >= 0) return { x: 6 + pi * 126, y: 118, w: 118, h: 36 };
+    return null;
   }
 
   private resolveMsg(): void {
@@ -303,6 +424,9 @@ export class Game {
     }
     if (this.bDone === 'won') {
       st.gold += this.bGold;
+      for (const e of this.battle?.units.filter((u) => u.side === 'enemy') ?? []) {
+        for (const d of enemyDefs[e.defId]?.drops ?? []) st.equipBag[d] = (st.equipBag[d] ?? 0) + 1;
+      }
       if (this.winFlag) st.flags[this.winFlag] = true;
       if (this.bossKey) st.opened.push(this.bossKey);
       this.save();
@@ -319,16 +443,14 @@ export class Game {
 
   private inputBattle(a: InputAction): void {
     if (this.bMode === 'msg') {
-      if (a === 'a' || a === 'b') {
-        this.bPage += 1;
-        if (this.bPage >= this.bPages.length) this.resolveMsg();
-      }
+      if (a === 'start') { this.bAuto = !this.bAuto; this.autoTimer = 0; return; }
+      if (a === 'a' || a === 'b') this.advancePage();
       return;
     }
     if (this.bMode === 'command') {
       const cmds = ['战斗', '法术', '物品', '防御', '撤退'];
-      if (a === 'up') this.bSel = (this.bSel + cmds.length - 1) % cmds.length;
-      if (a === 'down') this.bSel = (this.bSel + 1) % cmds.length;
+      if (a === 'up' || a === 'left') this.bSel = (this.bSel + cmds.length - 1) % cmds.length;
+      if (a === 'down' || a === 'right') this.bSel = (this.bSel + 1) % cmds.length;
       if (a === 'a') {
         const actor = this.bActor!;
         if (this.bSel === 0) this.beginTarget({ type: 'attack' }, this.battle!.alive('enemy'));
@@ -352,7 +474,11 @@ export class Game {
         const sd = skills[list[this.bSel]];
         if (this.bActor!.mp < sd.mp) return;
         const pending = { type: 'skill' as const, skillId: sd.id };
-        if (sd.target === 'enemy') this.beginTarget(pending, this.battle!.alive('enemy'));
+        if (sd.cures === 'dead') {
+          const dead = this.battle!.units.filter((u) => u.side === 'party' && u.status === 'dead');
+          if (dead.length === 0) { this.pushPages([{ t: 'msg', text: '没有倒下的同伴。' }]); this.bAfter = 'command'; this.bMode = 'msg'; }
+          else this.beginTarget(pending, dead);
+        } else if (sd.target === 'enemy') this.beginTarget(pending, this.battle!.alive('enemy'));
         else if (sd.target === 'ally') this.beginTarget(pending, this.battle!.alive('party'));
         else this.submit(pending); // allEnemies / allAllies / self
       }
@@ -380,6 +506,11 @@ export class Game {
     }
   }
 
+  private advancePage(): void {
+    this.bPage += 1;
+    if (this.bPage >= this.bPages.length) this.resolveMsg();
+  }
+
   private battleItems(): string[] {
     return Object.keys(this.state.inventory).filter((id) => items[id]?.battleUse && this.state.inventory[id] > 0);
   }
@@ -393,6 +524,7 @@ export class Game {
   }
 
   private submit(action: Partial<PlayerAction>): void {
+    if (action.type === 'attack') this.audio.sfx('attack');
     const step = this.battle!.playerAct(this.bActor!.uid, action as PlayerAction);
     this.pushPages(step.events);
     if (step.done && step.done !== 'running') {
@@ -417,6 +549,10 @@ export class Game {
       const data = JSON.parse(raw);
       if (data.v !== 1) return false;
       this.state = data.state as GameState;
+      this.state.equipBag ??= {};
+      this.state.wardSteps ??= 0;
+      this.state.sound ??= true;
+      for (const u of this.state.party) { u.agiBonus ??= 0; u.equips ??= {}; }
       return true;
     } catch {
       return false;
@@ -460,7 +596,7 @@ export class Game {
     ctx.fillStyle = '#0a1430';
     ctx.fillRect(0, 0, VIEW_W, GAME_H);
     this.text(ctx, '哪吒伏魔录', 58, 60, '#f5c542', 24);
-    this.text(ctx, '灰盒原型 M0 · 封神题材回合制 RPG', 40, 100, '#8899bb', 10);
+    this.text(ctx, 'M1 垂直切片 · 封神题材回合制 RPG', 40, 100, '#8899bb', 10);
     this.text(ctx, '新的旅程', 100, 150, this.titleSel === 0 ? '#fff' : '#667', 12);
     if (this.hasSave) this.text(ctx, '继续旅程', 100, 170, this.titleSel === 1 ? '#fff' : '#667', 12);
     this.text(ctx, 'A/点击 确认', 92, 210, '#556', 10);
@@ -504,6 +640,10 @@ export class Game {
     // HUD
     this.box(ctx, 2, 2, 108, 16);
     this.text(ctx, `银两:${this.state.gold}  START菜单`, 6, 6, '#f5c542', 9);
+    if (this.state.wardSteps > 0) {
+      this.box(ctx, 114, 2, 62, 16);
+      this.text(ctx, `结界${this.state.wardSteps}步`, 118, 6, '#7fe7ff', 9);
+    }
   }
 
   private drawDialog(ctx: CanvasRenderingContext2D): void {
@@ -525,22 +665,72 @@ export class Game {
 
   private drawMenu(ctx: CanvasRenderingContext2D): void {
     this.box(ctx, 12, 16, VIEW_W - 24, 208);
-    this.text(ctx, '— 队伍状态 —', 80, 24, '#f5c542', 12);
-    this.state.party.forEach((u, i) => {
-      const y = 46 + i * 52;
-      this.text(ctx, `${u.name}  Lv.${u.level}`, 24, y, u.color, 12);
-      this.text(ctx, `体力 ${u.hp}/${u.base.hp}   法力 ${u.mp}/${u.base.mp}`, 24, y + 15, '#fff', 10);
-      this.text(ctx, `攻 ${atkOf(u)}  防 ${defOf(u)}  敏 ${u.base.agility}  经验 ${u.exp}/${expNeed(u.level)}`, 24, y + 28, '#9ab', 9);
-      if (u.status !== 'none') this.text(ctx, statusName(u.status), 190, y, '#e74c3c', 10);
+    const slots: EquipSlot[] = ['weapon', 'armor', 'shoes'];
+    const slotName = ['武器', '防具', '鞋具'];
+    if (this.menuMode === 'main') {
+      this.text(ctx, '— 菜单 —', 96, 24, '#f5c542', 12);
+      const opts = ['状态', '装备', '存档', '读档', `音效:${this.state.sound ? '开' : '关'}`, '返回'];
+      opts.forEach((s, i) => {
+        const x = 40 + (i % 2) * 100;
+        const y = 60 + Math.floor(i / 2) * 34;
+        this.text(ctx, `${this.menuSel === i ? '▶' : '  '} ${s}`, x, y, this.menuSel === i ? '#fff' : '#667', 12);
+      });
+      this.text(ctx, 'A确认  B返回大地图', 60, 196, '#556', 9);
+      return;
+    }
+    if (this.menuMode === 'status') {
+      this.text(ctx, '— 队伍状态 —', 80, 24, '#f5c542', 12);
+      this.state.party.forEach((u, i) => {
+        const y = 44 + i * 76;
+        this.text(ctx, `${u.name}  Lv.${u.level}`, 24, y, u.color, 12);
+        this.text(ctx, `体力 ${u.hp}/${u.base.hp}   法力 ${u.mp}/${u.base.mp}`, 24, y + 15, '#fff', 10);
+        this.text(ctx, `攻 ${atkOf(u)}  防 ${defOf(u)}  敏 ${agilityOf(u)}  经验 ${u.exp}/${expNeed(u.level)}`, 24, y + 28, '#9ab', 9);
+        const eq = slots.map((s, k) => `${slotName[k]}:${equips[u.equips?.[s] ?? '']?.name ?? '无'}`).join(' ');
+        this.text(ctx, eq, 24, y + 41, '#8a9', 8);
+        if (u.status !== 'none') this.text(ctx, statusName(u.status), 190, y, '#e74c3c', 10);
+      });
+      this.text(ctx, 'B返回', 200, 204, '#556', 9);
+      return;
+    }
+    if (this.menuMode === 'equip') {
+      this.text(ctx, '— 装备：选择角色 —', 60, 24, '#f5c542', 12);
+      this.state.party.forEach((u, i) => {
+        const y = 60 + i * 40;
+        this.text(ctx, `${this.equipChar === i ? '▶' : '  '} ${u.name}  攻${atkOf(u)} 防${defOf(u)} 敏${agilityOf(u)}`, 30, y, this.equipChar === i ? '#fff' : '#667', 11);
+      });
+      this.text(ctx, 'A选槽位  B返回', 70, 196, '#556', 9);
+      return;
+    }
+    const u = this.state.party[this.equipChar];
+    if (this.menuMode === 'slot') {
+      this.text(ctx, `— ${u.name} 的槽位 —`, 70, 24, '#f5c542', 12);
+      slots.forEach((s, i) => {
+        const y = 60 + i * 34;
+        const cur = equips[u.equips?.[s] ?? '']?.name ?? '（空）';
+        this.text(ctx, `${this.equipSlot === i ? '▶' : '  '} ${slotName[i]}：${cur}`, 30, y, this.equipSlot === i ? '#fff' : '#667', 11);
+      });
+      this.text(ctx, 'A换装  B返回', 70, 196, '#556', 9);
+      return;
+    }
+    // list
+    const list = this.equipCandidates();
+    this.text(ctx, `— ${slotName[this.equipSlot]}：${u.name} —`, 60, 24, '#f5c542', 12);
+    const start = Math.max(0, Math.min(this.equipListSel - 2, list.length - 5));
+    list.slice(start, start + 5).forEach((id, i) => {
+      const idx = start + i;
+      const e = id ? equips[id] : null;
+      const label = e ? `${e.name}  ${e.atk ? `攻+${e.atk}` : ''}${e.def ? `防+${e.def}` : ''}${e.agi ? `敏+${e.agi}` : ''}` : '（卸下装备）';
+      this.text(ctx, `${this.equipListSel === idx ? '▶' : '  '} ${label}`, 26, 52 + i * 24, this.equipListSel === idx ? '#fff' : '#667', 10);
     });
-    ['存档', '读档', '返回'].forEach((s, i) => {
-      this.text(ctx, `${this.menuSel === i ? '▶' : '  '} ${s}`, 40 + i * 64, 200, this.menuSel === i ? '#fff' : '#667', 12);
-    });
+    this.text(ctx, 'A装备  B返回', 70, 196, '#556', 9);
   }
 
   private drawBattle(ctx: CanvasRenderingContext2D): void {
     const b = this.battle;
     if (!b) return;
+    const off = this.fx.offset();
+    ctx.save();
+    ctx.translate(off.x, off.y);
     // 敌方区
     ctx.fillStyle = '#0a1430';
     ctx.fillRect(0, 0, VIEW_W, 116);
@@ -592,6 +782,7 @@ export class Game {
       const page = this.bPages[this.bPage] ?? '';
       page.split('\n').slice(0, 3).forEach((l, i) => this.text(ctx, l, 8, 162 + i * 13, '#fff', 10));
       this.text(ctx, '▼', VIEW_W - 18, 186, '#f5c542', 9);
+      this.text(ctx, `自动:${this.bAuto ? '开' : '关'}(START)`, 148, 188, '#667', 8);
     } else if (this.bMode === 'target') {
       this.text(ctx, `选择目标：${this.targets[this.targetIdx]?.name ?? ''}`, 8, 162, '#f5c542', 10);
       this.text(ctx, '←→切换  A确认  B取消', 8, 178, '#9ab', 9);
@@ -623,6 +814,8 @@ export class Game {
         this.text(ctx, `${this.bSel === idx ? '▶' : ''}${it.name} ×${this.state.inventory[id]}  ${it.desc}`, 8, 206 + i * 15, this.bSel === idx ? '#fff' : '#9ab', 10);
       });
     }
+    this.fx.draw(ctx);
+    ctx.restore();
   }
 
   private drawGameOver(ctx: CanvasRenderingContext2D): void {

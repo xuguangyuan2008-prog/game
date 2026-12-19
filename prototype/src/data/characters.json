@@ -6,8 +6,7 @@
     "base": { "hp": 320, "mp": 0, "strength": 58, "agility": 30, "constitution": 40, "spirit": 10 },
     "growth": { "hp": 26, "mp": 0, "strength": 5, "agility": 2, "constitution": 3, "spirit": 1 },
     "skillSet": [],
-    "weapon": { "name": "火尖枪(粗胚)", "atk": 25 },
-    "armor": { "name": "混天绫(残)", "def": 10 },
+    "initialEquips": { "weapon": "huojianqiang_cu", "armor": "huntianling_can" },
     "color": "#e74c3c"
   },
   "longnv": {
@@ -17,8 +16,7 @@
     "base": { "hp": 240, "mp": 60, "strength": 34, "agility": 36, "constitution": 28, "spirit": 30 },
     "growth": { "hp": 18, "mp": 8, "strength": 3, "agility": 3, "constitution": 2, "spirit": 4 },
     "skillSet": ["tishen", "jiedu", "huanyuan", "raohun", "yangshen", "quyao", "rongshi", "shehun", "huishen", "fuhuo"],
-    "weapon": { "name": "珊瑚鞭", "atk": 14 },
-    "armor": { "name": "鲛绡衫", "def": 8 },
+    "initialEquips": { "weapon": "shanhubian", "armor": "jiaoxiaoshan" },
     "color": "#3498db"
   }
 }

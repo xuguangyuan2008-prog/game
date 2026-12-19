@@ -28,6 +28,7 @@
       "inflicts": { "status": "confusion", "chance": 0.2 }
     },
     "attackInflicts": { "status": "poison", "chance": 0.2 },
+    "drops": ["huntianling", "luoshenshan"],
     "color": "#2c5f8a"
   }
 }

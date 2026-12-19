@@ -8,12 +8,36 @@ export const VIEW_H = GAME_H + CTRL_H;
 
 export type InputAction = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'start';
 
+/** 最小 WebAudio 结构（web AudioContext 与 wx.createWebAudioContext 均满足） */
+export interface SynthCtx {
+  readonly currentTime: number;
+  readonly state: string;
+  readonly destination: unknown;
+  resume(): Promise<void>;
+  createOscillator(): {
+    type: string;
+    frequency: { value: number };
+    connect(target: unknown): void;
+    start(when?: number): void;
+    stop(when?: number): void;
+  };
+  createGain(): {
+    gain: {
+      setValueAtTime(v: number, t: number): void;
+      linearRampToValueAtTime(v: number, t: number): void;
+      exponentialRampToValueAtTime(v: number, t: number): void;
+    };
+    connect(target: unknown): void;
+  };
+}
+
 export interface Platform {
   getContext(): CanvasRenderingContext2D;
   storageGet(key: string): string | null;
   storageSet(key: string, value: string): void;
   onInput(cb: (action: InputAction) => void): void;
-  raf(cb: () => void): void;
+  raf(cb: (t: number) => void): void;
+  createAudio(): SynthCtx | null;
 }
 
 /** 触屏控制区布局（web 命中检测与绘制共用） */

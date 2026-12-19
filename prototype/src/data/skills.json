@@ -4,9 +4,9 @@
   "huanyuan": { "id": "huanyuan", "name": "还原术", "learnLevel": 15, "mp": 4,  "target": "ally",       "kind": "cure",   "cures": "confusion", "desc": "解除单体错乱" },
   "raohun":   { "id": "raohun",   "name": "扰魂术", "learnLevel": 20, "mp": 6,  "target": "enemy",      "kind": "damage", "power": { "base": 114,  "perLevel": 6 },  "desc": "单体法术伤害" },
   "yangshen": { "id": "yangshen", "name": "养神术", "learnLevel": 25, "mp": 12, "target": "ally",       "kind": "heal",   "power": { "base": 290,  "perLevel": 10 }, "desc": "单体中级回复" },
-  "quyao":    { "id": "quyao",    "name": "驱妖术", "learnLevel": 30, "mp": 10, "target": "self",       "kind": "cure",   "desc": "大地图不遇敌(M1实装)" },
+  "quyao":    { "id": "quyao",    "name": "驱妖术", "learnLevel": 30, "mp": 10, "target": "self",       "kind": "buff",   "effect": "ward", "desc": "结界护体：100步不遇敌" },
   "rongshi":  { "id": "rongshi",  "name": "溶石术", "learnLevel": 35, "mp": 20, "target": "ally",       "kind": "cure",   "cures": "stone",     "desc": "解除单体石化" },
   "shehun":   { "id": "shehun",   "name": "摄魂术", "learnLevel": 43, "mp": 40, "target": "allEnemies", "kind": "damage", "power": { "base": 680,  "perLevel": 20 }, "desc": "全体法术伤害" },
   "huishen":  { "id": "huishen",  "name": "回神术", "learnLevel": 50, "mp": 50, "target": "ally",       "kind": "heal",   "power": { "base": 1970, "perLevel": 30 }, "desc": "单体高级回复" },
-  "fuhuo":    { "id": "fuhuo",    "name": "复活术", "learnLevel": 57, "mp": 80, "target": "ally",       "kind": "cure",   "cures": "dead",      "desc": "复活同伴(M1实装)" }
+  "fuhuo":    { "id": "fuhuo",    "name": "复活术", "learnLevel": 57, "mp": 80, "target": "ally",       "kind": "cure",   "cures": "dead",      "desc": "复活同伴并回复半数体力" }
 }

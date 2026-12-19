@@ -1,10 +1,11 @@
 // 微信小游戏平台适配（M4 在开发者工具中真机验证）
 // 构建：npm run build:wx → dist/wx/game.js，配合 game.json / project.config.json 导入
 
-import { CTRL, VIEW_H, VIEW_W, type InputAction, type Platform } from './platform.ts';
+import { CTRL, VIEW_H, VIEW_W, type InputAction, type Platform, type SynthCtx } from './platform.ts';
 
 declare const wx: {
   createCanvas(): HTMLCanvasElement;
+  createWebAudioContext(): SynthCtx;
   getStorageSync(key: string): string;
   setStorageSync(key: string, value: string): void;
   onTouchStart(cb: (e: { touches: { clientX: number; clientY: number }[] }) => void): void;
@@ -50,5 +51,8 @@ export function createWxPlatform(): Platform {
     storageSet: (k, v) => wx.setStorageSync(k, v),
     onInput: (cb) => { inputCb = cb; },
     raf: (cb) => requestAnimationFrame(cb),
+    createAudio: () => {
+      try { return wx.createWebAudioContext(); } catch { return null; }
+    },
   };
 }

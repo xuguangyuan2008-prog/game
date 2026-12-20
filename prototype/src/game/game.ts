@@ -23,7 +23,8 @@ import { AudioBus, type MusicTrack } from './audio.ts';
 import { SpriteAtlas } from './sprites.ts';
 import {
   drawAreaBanner, drawBar, drawBattleBg, drawControls, drawFullOceanBg, drawPanel,
-  drawReticle, drawScrollArrows, fillEllipse, FONT_TITLE, FONT_UI, roundRectPath, strokeEllipse,
+  drawReticle, drawScrollArrows, drawWoodPlaque, fillEllipse, FONT_TITLE, FONT_UI,
+  roundRectPath, SDV, strokeEllipse,
 } from './ui.ts';
 import { GAME_H, VIEW_H, VIEW_W, type InputAction, type Platform } from '../platform/platform.ts';
 
@@ -1169,9 +1170,8 @@ export class Game {
   private render(ctx: CanvasRenderingContext2D): void {
     const scale = this.platform.renderScale;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = '#090c18';
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#241208';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     switch (this.scene) {
       case 'title': this.drawTitle(ctx); break;
@@ -1179,21 +1179,21 @@ export class Game {
       case 'dialog': this.drawMap(ctx, true); this.drawDialog(ctx); break;
       case 'shop':
         this.drawMap(ctx, false);
-        ctx.fillStyle = 'rgba(6,10,22,0.58)';
+        ctx.fillStyle = 'rgba(38,18,6,0.48)';
         ctx.fillRect(0, 0, VIEW_W, GAME_H);
         this.drawShop(ctx);
         break;
       case 'save':
         if (this.saveReturnScene === 'title') this.drawTitle(ctx);
         else this.drawMap(ctx, false);
-        ctx.fillStyle = 'rgba(6,10,22,0.58)';
+        ctx.fillStyle = 'rgba(38,18,6,0.48)';
         ctx.fillRect(0, 0, VIEW_W, GAME_H);
         this.drawSaveMenu(ctx);
         break;
       case 'battle': this.drawBattle(ctx); break;
       case 'menu':
         this.drawMap(ctx, false);
-        ctx.fillStyle = 'rgba(6,10,22,0.58)';
+        ctx.fillStyle = 'rgba(38,18,6,0.48)';
         ctx.fillRect(0, 0, VIEW_W, GAME_H);
         this.drawMenu(ctx);
         break;
@@ -1201,7 +1201,7 @@ export class Game {
       case 'ending': this.drawEnding(ctx); break;
     }
     if (this.fadeAlpha > 0) {
-      ctx.fillStyle = `rgba(9,12,24,${this.fadeAlpha.toFixed(2)})`;
+      ctx.fillStyle = `rgba(36,18,8,${this.fadeAlpha.toFixed(2)})`;
       ctx.fillRect(0, 0, VIEW_W, GAME_H);
     }
     drawControls(ctx, this.activeBtn);
@@ -1212,7 +1212,7 @@ export class Game {
     s: string,
     x: number,
     y: number,
-    color = '#f7f2e4',
+    color: string = SDV.ink,
     size = 10,
     bold = false,
     titleFont = false,
@@ -1227,7 +1227,7 @@ export class Game {
     ctx: CanvasRenderingContext2D,
     s: string,
     y: number,
-    color = '#f7f2e4',
+    color: string = SDV.ink,
     size = 10,
     bold = false,
     titleFont = false,
@@ -1240,14 +1240,17 @@ export class Game {
   }
 
   private selectBar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-    const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, 'rgba(62,102,178,0.68)');
-    g.addColorStop(1, 'rgba(30,54,104,0.32)');
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, SDV.selectTop);
+    g.addColorStop(1, SDV.selectBot);
     ctx.fillStyle = g;
-    roundRectPath(ctx, x, y, w, h, 3);
+    roundRectPath(ctx, x, y, w, h, 2.5);
     ctx.fill();
-    ctx.fillStyle = '#f5c542';
-    roundRectPath(ctx, x, y + 2, 2.2, h - 4, 1);
+    ctx.strokeStyle = SDV.selectBorder;
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+    ctx.fillStyle = SDV.selectBar;
+    roundRectPath(ctx, x + 1, y + 2, 2.4, h - 4, 1);
     ctx.fill();
   }
 
@@ -1261,49 +1264,73 @@ export class Game {
   }
 
   private drawTitle(ctx: CanvasRenderingContext2D): void {
-    // 高清国风全屏海天背景
+    // 阳光星露谷海天像素绘卷背景
     drawFullOceanBg(ctx, this.elapsed * 0.7);
     // 龙王远景立绘右上呼吸悬浮
     const lwBob = Math.sin(this.elapsed * 1.4) * 2.5;
     const lw = this.sprites.enemy('donghai_longwang');
     ctx.save();
-    ctx.globalAlpha = 0.36;
+    ctx.globalAlpha = 0.28;
     ctx.drawImage(lw, 174, 86 + lwBob, 78, 78);
     ctx.restore();
-    // 哪吒高清头像加鎏金画框与轻柔呼吸
+    // 哪吒像素肖像装裱在暖木框里
     const bob = Math.sin(this.elapsed * 2.2) * 2;
     const nz = this.sprites.portrait('nezha');
     if (nz) {
-      drawPanel(ctx, 14, 130 + bob, 42, 42, '#f5c542');
-      ctx.drawImage(nz, 19, 135 + bob, 32, 32);
+      drawPanel(ctx, 16, 128 + bob, 42, 42);
+      ctx.drawImage(nz, 21, 133 + bob, 32, 32);
     }
 
-    // 标题匾额 + 金属金渐变书法字
-    drawPanel(ctx, 26, 20, VIEW_W - 52, 64, '#f5c542');
-    this.textCenter(ctx, '哪吒伏魔录', 33, 'rgba(12,6,0,0.85)', 22, true, true);
+    // 雕花深橡木标题招牌匾额 + 四角绿叶小花装饰
+    drawWoodPlaque(ctx, 22, 18, VIEW_W - 44, 62);
+    for (const [fx, fy] of [[32, 28], [VIEW_W - 36, 28], [32, 68], [VIEW_W - 36, 68]]) {
+      ctx.fillStyle = '#62b83f';
+      ctx.fillRect(fx, fy + 1, 4, 2);
+      ctx.fillRect(fx + 1, fy, 2, 4);
+      ctx.fillStyle = '#ffe57a';
+      ctx.fillRect(fx + 1, fy + 1, 2, 2);
+    }
+    this.textCenter(ctx, '哪吒伏魔录', 31, SDV.woodOutline, 22, true, true);
     ctx.save();
     ctx.font = `bold 22px ${FONT_TITLE}`;
     ctx.textBaseline = 'top';
-    const titleGrad = ctx.createLinearGradient(0, 30, 0, 56);
+    const titleGrad = ctx.createLinearGradient(0, 29, 0, 54);
     titleGrad.addColorStop(0, '#fff7cf');
     titleGrad.addColorStop(0.5, '#f5c542');
-    titleGrad.addColorStop(1, '#c98418');
+    titleGrad.addColorStop(1, '#d98c1e');
     ctx.fillStyle = titleGrad;
     const tw = ctx.measureText('哪吒伏魔录').width;
-    ctx.fillText('哪吒伏魔录', (VIEW_W - tw) / 2, 31);
+    ctx.strokeStyle = SDV.woodOutline;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.strokeText('哪吒伏魔录', (VIEW_W - tw) / 2, 29);
+    ctx.fillText('哪吒伏魔录', (VIEW_W - tw) / 2, 29);
     ctx.restore();
-    this.textCenter(ctx, '第一章 · 哪吒闹海', 60, '#bfeaff', 9.5, false, true);
+    this.textCenter(ctx, '第一章 · 哪吒闹海', 58, '#ffe7b0', 9.5, true, true);
 
-    // 菜单框 + 圆角高亮底条
+    // 羊皮纸木框菜单
     drawPanel(ctx, 72, 126, 112, this.hasSave ? 58 : 36);
     const opts = this.hasSave ? ['新的旅程', '继续旅程'] : ['新的旅程'];
     opts.forEach((label, i) => {
       const y = 135 + i * 22;
       const active = this.titleSel === i;
       if (active) this.selectBar(ctx, 78, y - 2, 100, 18);
-      this.text(ctx, `${active ? '▶ ' : '   '}${label}`, 86, y + 1, active ? '#ffe9a0' : '#d0dced', 10.5, active);
+      this.text(ctx, `${active ? '▶ ' : '   '}${label}`, 86, y + 1, active ? SDV.inkAccent : SDV.ink, 10.5, active);
     });
-    this.textCenter(ctx, '方向键选择 · A / 点击 确认', 208, '#eef8ff', 8.5);
+
+    // 底部操作提示（暖奶油字 + 深栗描边）
+    ctx.save();
+    ctx.font = `bold 8.5px ${FONT_UI}`;
+    ctx.textBaseline = 'top';
+    const hint = '方向键选择 · A / 点击 确认';
+    const hw = ctx.measureText(hint).width;
+    ctx.strokeStyle = SDV.woodOutline;
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(hint, (VIEW_W - hw) / 2, 208);
+    ctx.fillStyle = '#fff5d6';
+    ctx.fillText(hint, (VIEW_W - hw) / 2, 208);
+    ctx.restore();
   }
 
   private drawMap(ctx: CanvasRenderingContext2D, showHud = true): void {
@@ -1332,141 +1359,173 @@ export class Game {
     const ox = m.w * TILE < VIEW_W ? (VIEW_W - m.w * TILE) / 2 : -camX;
     const oy = m.h * TILE < GAME_H ? (GAME_H - m.h * TILE) / 2 : -camY;
 
-    ctx.fillStyle = m.theme === 'palace' ? '#0a1d3d' : '#122038';
+    ctx.fillStyle = m.theme === 'palace' ? '#0e3c52' : '#2c4f24';
     ctx.fillRect(0, 0, VIEW_W, GAME_H);
 
+    // 1. 地砖底图（确定性像素变体）
     for (let y = 0; y < m.h; y++) {
       for (let x = 0; x < m.w; x++) {
         const sx = x * TILE + ox;
         const sy = y * TILE + oy;
         if (sx < -TILE || sy < -TILE || sx > VIEW_W || sy > GAME_H) continue;
         const ch = m.rows[y][x];
-        ctx.drawImage(this.sprites.tile(m.theme, ch, anim), sx, sy, TILE, TILE);
+        const variant = (x * 7 + y * 13) & 3;
+        ctx.drawImage(this.sprites.tile(m.theme, ch, anim, variant), sx, sy, TILE, TILE);
       }
     }
 
-    // 传送点
+    // 2. 自动拼接边缘过渡（草地垂边、海滩浪花白边、屋檐/树冠南侧投射阴影）
+    const at = (tx: number, ty: number) => (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h ? null : m.rows[ty][tx]);
+    for (let y = 0; y < m.h; y++) {
+      for (let x = 0; x < m.w; x++) {
+        const sx = x * TILE + ox;
+        const sy = y * TILE + oy;
+        if (sx < -TILE || sy < -TILE || sx > VIEW_W || sy > GAME_H) continue;
+        const ch = m.rows[y][x];
+        if ((m.theme === 'town' || m.theme === 'coast') && ch === ',') {
+          if (at(x, y - 1) === '.') ctx.drawImage(this.sprites.grassEdge('n'), sx, sy, TILE, TILE);
+          if (at(x, y + 1) === '.') ctx.drawImage(this.sprites.grassEdge('s'), sx, sy, TILE, TILE);
+          if (at(x - 1, y) === '.') ctx.drawImage(this.sprites.grassEdge('w'), sx, sy, TILE, TILE);
+          if (at(x + 1, y) === '.') ctx.drawImage(this.sprites.grassEdge('e'), sx, sy, TILE, TILE);
+        }
+        if (m.theme === 'coast' && ch === '~') {
+          const isLand = (c: string | null) => c !== null && c !== '~';
+          if (isLand(at(x, y - 1))) ctx.drawImage(this.sprites.shoreEdge('n', anim), sx, sy, TILE, TILE);
+          if (isLand(at(x, y + 1))) ctx.drawImage(this.sprites.shoreEdge('s', anim), sx, sy, TILE, TILE);
+          if (isLand(at(x - 1, y))) ctx.drawImage(this.sprites.shoreEdge('w', anim), sx, sy, TILE, TILE);
+          if (isLand(at(x + 1, y))) ctx.drawImage(this.sprites.shoreEdge('e', anim), sx, sy, TILE, TILE);
+        }
+        if ((m.theme === 'town' || m.theme === 'coast') && ch !== '#' && ch !== '=' && ch !== '~') {
+          const north = at(x, y - 1);
+          if (north === '=' || north === '#') {
+            ctx.drawImage(this.sprites.castShadow(), sx, sy, TILE, TILE);
+          }
+        }
+      }
+    }
+
+    // 3. 传送点
     for (const [key, w] of Object.entries(m.warps)) {
       const [x, y] = key.split(',').map(Number);
       ctx.drawImage(this.sprites.warpTile(w.style, anim), x * TILE + ox, y * TILE + oy, TILE, TILE);
     }
 
-    // 足迹微粒
-    const dustColor = m.theme === 'palace' ? '#7fe7ff' : '#eee4c8';
+    // 4. 足迹微粒
+    const dustColor = m.theme === 'palace' ? '#8ef0ff' : '#fff0c8';
     for (const p of this.dust) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - p.age / p.ttl) * 0.72;
+      ctx.globalAlpha = Math.max(0, 1 - p.age / p.ttl) * 0.78;
       ctx.fillStyle = dustColor;
-      ctx.beginPath();
-      ctx.arc(p.x + ox, p.y + oy, 1.3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(Math.round(p.x + ox) - 1, Math.round(p.y + oy) - 1, 2.2, 2.2);
       ctx.restore();
     }
 
-    // 圆角牌匾招牌绘制辅助
-    const drawSign = (sx: number, sy: number, label: string, bg: string, border: string, fg: string) => {
-      ctx.save();
-      ctx.font = `bold 7.5px ${FONT_UI}`;
-      ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(label).width;
-      const bw = Math.max(22, tw + 7);
-      const bh = 10.5;
-      const bx = sx + TILE / 2 - bw / 2;
-      const by = sy - 12.5;
-      ctx.fillStyle = 'rgba(0,0,0,0.48)';
-      roundRectPath(ctx, bx + 0.8, by + 1, bw, bh, 2.2);
-      ctx.fill();
-      ctx.fillStyle = bg;
-      roundRectPath(ctx, bx, by, bw, bh, 2.2);
-      ctx.fill();
-      ctx.strokeStyle = border;
-      ctx.lineWidth = 0.85;
-      ctx.stroke();
-      ctx.fillStyle = fg;
-      ctx.fillText(label, bx + (bw - tw) / 2, by + bh / 2 + 0.4);
-      ctx.restore();
-    };
+    // 5. Y 排序实体绘制（宝箱、渡船、NPC、主角哪吒，星露谷 16×20 高挑比例）
+    const entities: { sortY: number; draw: () => void }[] = [];
+    const signs: { sx: number; sy: number; label: string }[] = [];
 
-    // 事件标记
     for (const [key, ev] of Object.entries(m.events)) {
       const [x, y] = key.split(',').map(Number);
       const sx = x * TILE + ox;
       const sy = y * TILE + oy;
       if (ev.type === 'chest') {
-        ctx.drawImage(this.sprites.chest(this.isEventClosed(key, ev)), sx, sy, TILE, TILE);
+        const closed = this.isEventClosed(key, ev);
+        entities.push({
+          sortY: y,
+          draw: () => ctx.drawImage(this.sprites.chest(closed), sx, sy, TILE, TILE),
+        });
         continue;
       }
       if (this.isEventClosed(key, ev)) continue;
       if (ev.type === 'exit') {
-        ctx.drawImage(this.sprites.boat(), sx, sy, TILE, TILE);
+        entities.push({
+          sortY: y,
+          draw: () => ctx.drawImage(this.sprites.boat(), sx, sy, TILE, TILE),
+        });
       } else {
         const sp = ev.sprite ?? (ev.type === 'inn' ? 'innkeeper' : ev.type === 'shop' ? 'merchant' : ev.type === 'boss' ? 'longwang' : 'villager');
-        ctx.save();
-        ctx.fillStyle = 'rgba(6,8,18,0.28)';
-        fillEllipse(ctx, sx + 8, sy + 14.2, 5.2, 1.8);
-        ctx.restore();
-        ctx.drawImage(this.sprites.npc(sp), sx, sy, TILE, TILE);
-        if (ev.type === 'inn') {
-          drawSign(sx, sy, '客栈', '#9c241b', '#f5c542', '#ffe9a0');
-        } else if (ev.type === 'shop') {
-          const label = ev.shopId === 'item_shop' ? '药铺' : '铁匠';
-          drawSign(sx, sy, label, '#1a5a78', '#8ecbe8', '#fff');
-        }
+        entities.push({
+          sortY: y,
+          draw: () => ctx.drawImage(this.sprites.npc(sp), sx, sy - 4, TILE, TILE + 4),
+        });
+        if (ev.type === 'inn') signs.push({ sx, sy, label: '客栈' });
+        else if (ev.type === 'shop') signs.push({ sx, sy, label: ev.shopId === 'item_shop' ? '药铺' : '铁匠' });
       }
     }
 
-    // 玩家哪吒与柔和椭圆投影
     const px = ptx * TILE + ox;
     const py = pty * TILE + oy;
-    ctx.save();
-    ctx.fillStyle = 'rgba(6,8,18,0.3)';
-    fillEllipse(ctx, px + 8, py + 14.2, 5.4, 2);
-    ctx.restore();
-    ctx.drawImage(this.sprites.player(this.state.dir, this.walkStep), px, py, TILE, TILE);
+    entities.push({
+      sortY: pty + 0.01,
+      draw: () => ctx.drawImage(this.sprites.player(this.state.dir, this.walkStep), px, py - 4, TILE, TILE + 4),
+    });
 
-    // 场景环境氛围漂浮微粒（纯视觉，确定性公式）
+    entities.sort((a, b) => a.sortY - b.sortY);
+    for (const e of entities) e.draw();
+
+    // 6. 雕花小木牌招牌（置于人物头顶上方屋檐处）
+    for (const sg of signs) {
+      ctx.save();
+      ctx.font = `bold 7.5px ${FONT_UI}`;
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(sg.label).width;
+      const bw = Math.max(22, tw + 8);
+      const bh = 11;
+      const bx = Math.round(sg.sx + TILE / 2 - bw / 2);
+      const by = Math.round(sg.sy - 15.5);
+      ctx.fillStyle = 'rgba(36,16,6,0.45)';
+      roundRectPath(ctx, bx + 0.8, by + 1, bw, bh, 2);
+      ctx.fill();
+      ctx.fillStyle = '#7a3c16';
+      roundRectPath(ctx, bx, by, bw, bh, 2);
+      ctx.fill();
+      ctx.strokeStyle = SDV.woodOutline;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.fillStyle = '#f5b864';
+      ctx.fillRect(bx + 1.5, by + 1, bw - 3, 1);
+      ctx.fillStyle = '#fff2c4';
+      ctx.fillText(sg.label, bx + (bw - tw) / 2, by + bh / 2 + 0.5);
+      ctx.restore();
+    }
+
+    // 7. 温暖田园氛围漂浮微粒（花粉/花瓣/海雾/珍珠）
     ctx.save();
     for (let i = 0; i < 8; i++) {
-      const mx = (i * 39 + Math.sin(this.elapsed * 0.65 + i * 2.1) * 14 + VIEW_W) % VIEW_W;
-      const my = (i * 31 - this.elapsed * (m.theme === 'palace' ? 9 : 4) + GAME_H * 10) % GAME_H;
-      const alpha = 0.25 + 0.2 * Math.sin(this.elapsed * 2 + i * 1.3);
+      const mx = Math.round((i * 39 + Math.sin(this.elapsed * 0.65 + i * 2.1) * 14 + VIEW_W) % VIEW_W);
+      const my = Math.round((i * 31 - this.elapsed * (m.theme === 'palace' ? 8 : 3.5) + GAME_H * 10) % GAME_H);
+      const alpha = 0.35 + 0.25 * Math.sin(this.elapsed * 2 + i * 1.3);
+      ctx.globalAlpha = alpha;
       if (m.theme === 'palace') {
-        ctx.strokeStyle = `rgba(145,236,255,${alpha.toFixed(2)})`;
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.arc(mx, my, 1.2 + (i % 2) * 0.8, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.fillStyle = '#c8fbff';
+        ctx.fillRect(mx, my, 2, 2);
       } else if (m.theme === 'town') {
-        ctx.fillStyle = `rgba(255,234,158,${alpha.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(mx, my, 1.0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = i % 2 === 0 ? '#ffd0dc' : '#fff0a8';
+        ctx.fillRect(mx, my, 2, 1.5);
       } else {
-        ctx.fillStyle = `rgba(220,250,255,${alpha.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(mx, my, 0.9, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = '#fffdf0';
+        ctx.fillRect(mx, my, 1.8, 1.8);
       }
     }
     ctx.restore();
 
-    // 轻微边缘暗角增进层次
-    const vig = ctx.createRadialGradient(VIEW_W / 2, GAME_H / 2, GAME_H * 0.36, VIEW_W / 2, GAME_H / 2, VIEW_W * 0.72);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(4,8,20,0.34)');
-    ctx.fillStyle = vig;
+    // 8. 温暖日光柔和晕染（左上角倾洒）
+    const sunWash = ctx.createRadialGradient(24, 16, 8, 24, 16, VIEW_W * 0.9);
+    sunWash.addColorStop(0, m.theme === 'palace' ? 'rgba(130,235,250,0.08)' : 'rgba(255,244,196,0.12)');
+    sunWash.addColorStop(1, 'rgba(255,244,196,0)');
+    ctx.fillStyle = sunWash;
     ctx.fillRect(0, 0, VIEW_W, GAME_H);
 
-    // 顶部 HUD
+    // 顶部星露谷木框羊皮纸 HUD
     if (showHud) {
-      drawPanel(ctx, 2, 2, 140, 18);
-      this.text(ctx, m.name, 7, 5.5, '#ffe794', 8.5, true, true);
-      ctx.drawImage(this.sprites.icon('gold'), 64, 6, 8, 8);
-      this.text(ctx, `${this.state.gold}`, 74, 6, '#fff', 8.5);
-      this.text(ctx, 'START', 106, 6.5, '#a8bbd4', 7.5);
+      drawPanel(ctx, 2, 2, 144, 19);
+      this.text(ctx, m.name, 8, 6, SDV.inkTitle, 8.5, true, true);
+      ctx.drawImage(this.sprites.icon('gold'), 66, 7.5, 8, 8);
+      this.text(ctx, `${this.state.gold}`, 76, 6.5, SDV.ink, 8.5, true);
+      this.text(ctx, 'START', 108, 7, SDV.inkMuted, 7.5, true);
       if (this.state.wardSteps > 0) {
-        drawPanel(ctx, 146, 2, 66, 18, '#6fe4ff');
-        this.text(ctx, `结界 ${this.state.wardSteps}步`, 152, 6, '#7fe7ff', 8);
+        drawPanel(ctx, 148, 2, 66, 19, '#3388d6');
+        this.text(ctx, `结界 ${this.state.wardSteps}步`, 154, 6.5, SDV.inkBlue, 8, true);
       }
       if (this.areaBanner) {
         const { age, ttl, text } = this.areaBanner;
@@ -1486,7 +1545,7 @@ export class Game {
         if (rem <= 0) return;
         const vis = l.slice(0, rem);
         rem -= l.length;
-        this.text(ctx, vis, x, y + i * lineH, '#fff', 10);
+        this.text(ctx, vis, x, y + i * lineH, SDV.ink, 10, false);
       });
       return Math.floor(this.dlgChars) >= fullText.length;
     };
@@ -1496,7 +1555,7 @@ export class Game {
       drawPanel(ctx, 4, 162, VIEW_W - 8, 74);
       const done = drawTypedLines(simple[this.dlgSimpleIdx] ?? '', 21, 12, 172, 14);
       if (done && Math.floor(this.elapsed * 3.5) % 2 === 0) {
-        this.text(ctx, '▼', VIEW_W - 20, 220, '#f5c542', 10);
+        this.text(ctx, '▼', VIEW_W - 20, 220, SDV.inkAccent, 10);
       }
       return;
     }
@@ -1504,33 +1563,44 @@ export class Game {
     if (!node) return;
     const port = node.portrait ? this.sprites.portrait(node.portrait) : null;
 
-    // 选项悬浮窗（如有）
+    // 选项悬浮羊皮纸窗
     if (this.dlgChoices.length > 0) {
-      const h = 10 + this.dlgChoices.length * 16;
+      const h = 12 + this.dlgChoices.length * 16;
       const y = 160 - h - 2;
-      drawPanel(ctx, 92, y, 160, h);
+      drawPanel(ctx, 90, y, 162, h);
       this.dlgChoices.forEach((c, i) => {
         const active = this.dlgChoiceSel === i;
-        this.text(ctx, `${active ? '▶' : ' '} ${c.label}`, 99, y + 6 + i * 16, active ? '#ffe794' : '#c0c8d8', 9, active);
+        const cy = y + 6 + i * 16;
+        if (active) this.selectBar(ctx, 95, cy - 1, 152, 14);
+        this.text(ctx, `${active ? '▶' : ' '} ${c.label}`, 99, cy + 1, active ? SDV.inkAccent : SDV.ink, 9, active);
       });
     }
 
     drawPanel(ctx, 4, 160, VIEW_W - 8, 76);
     if (node.speaker) {
-      drawPanel(ctx, 8, 145, Math.min(98, 20 + node.speaker.length * 10), 17, '#f5c542');
-      this.text(ctx, node.speaker, 14, 148.5, '#ffe9a0', 9, true, true);
+      drawWoodPlaque(ctx, 8, 145, Math.min(98, 22 + node.speaker.length * 10), 17);
+      this.text(ctx, node.speaker, 15, 149, '#fff2c4', 9, true, true);
     }
-    let tx = 12;
+    let tx = 13;
     let wrapN = 21;
     if (port) {
-      drawPanel(ctx, 10, 172, 42, 42, '#8899bb');
-      ctx.drawImage(port, 15, 177, 32, 32);
-      tx = 58;
+      // 温暖嵌木相框
+      ctx.save();
+      ctx.fillStyle = '#4f230b';
+      roundRectPath(ctx, 10, 172, 40, 40, 2);
+      ctx.fill();
+      ctx.fillStyle = '#c99352';
+      ctx.fillRect(11.5, 173.5, 37, 37);
+      ctx.fillStyle = '#6e3410';
+      ctx.fillRect(13, 175, 34, 34);
+      ctx.restore();
+      ctx.drawImage(port, 14, 176, 32, 32);
+      tx = 56;
       wrapN = 16;
     }
-    const done = drawTypedLines(node.text, wrapN, tx, 170, 15);
+    const done = drawTypedLines(node.text, wrapN, tx, 171, 15);
     if (this.dlgChoices.length === 0 && done && Math.floor(this.elapsed * 3.5) % 2 === 0) {
-      this.text(ctx, '▼', VIEW_W - 20, 220, '#f5c542', 10);
+      this.text(ctx, '▼', VIEW_W - 20, 220, SDV.inkAccent, 10);
     }
   }
 
@@ -1538,16 +1608,16 @@ export class Game {
     const shop = this.activeShop;
     if (!shop) return;
     drawPanel(ctx, 8, 10, VIEW_W - 16, 222);
-    this.text(ctx, shop.name, 18, 16.5, '#ffe9a0', 11.5, true, true);
+    this.text(ctx, shop.name, 18, 16.5, SDV.inkTitle, 11.5, true, true);
     ctx.drawImage(this.sprites.icon('gold'), 164, 18, 8, 8);
-    this.text(ctx, `${this.state.gold} 两`, 175, 18, '#fff', 10);
+    this.text(ctx, `${this.state.gold} 两`, 175, 18, SDV.ink, 10, true);
 
     // 购买 / 出售标签
-    this.text(ctx, this.shopTab === 'buy' ? '【购买】' : '  购买  ', 18, 36, this.shopTab === 'buy' ? '#6fe4ff' : '#667', 10, this.shopTab === 'buy');
-    this.text(ctx, this.shopTab === 'sell' ? '【出售】' : '  出售  ', 82, 36, this.shopTab === 'sell' ? '#6fe4ff' : '#667', 10, this.shopTab === 'sell');
-    this.text(ctx, '←→切换', 182, 38, '#a8c0dd', 8);
+    this.text(ctx, this.shopTab === 'buy' ? '【购买】' : '  购买  ', 18, 36, this.shopTab === 'buy' ? SDV.inkBlue : SDV.inkMuted, 10, this.shopTab === 'buy');
+    this.text(ctx, this.shopTab === 'sell' ? '【出售】' : '  出售  ', 82, 36, this.shopTab === 'sell' ? SDV.inkBlue : SDV.inkMuted, 10, this.shopTab === 'sell');
+    this.text(ctx, '←→切换', 182, 38, SDV.inkMuted, 8);
 
-    ctx.fillStyle = '#334870';
+    ctx.fillStyle = SDV.divider;
     ctx.fillRect(14, 52, VIEW_W - 28, 1);
 
     if (this.shopTab === 'buy') {
@@ -1569,19 +1639,19 @@ export class Game {
           desc = `${it?.desc ?? eq?.desc ?? ''}  (持有:${owned})`;
         }
         ctx.drawImage(this.sprites.icon(icoName), 22, y + 3, 8, 8);
-        this.text(ctx, name, 34, y + 2, active ? '#ffe794' : '#e0e6f0', 10, active);
-        this.text(ctx, `${price}两`, 188, y + 2, this.state.gold >= price ? '#fff' : '#e74c3c', 10);
+        this.text(ctx, name, 34, y + 2, active ? SDV.inkAccent : SDV.ink, 10, active);
+        this.text(ctx, `${price}两`, 188, y + 2, this.state.gold >= price ? SDV.ink : SDV.inkAccent, 10, active);
       });
-      ctx.fillStyle = '#334870';
+      ctx.fillStyle = SDV.divider;
       ctx.fillRect(14, 184, VIEW_W - 28, 1);
-      this.text(ctx, this.shopMsg || desc, 18, 192, this.shopMsg ? '#7ef2b8' : '#a8c0dd', 9);
+      this.text(ctx, this.shopMsg || desc, 18, 192, this.shopMsg ? SDV.inkGreen : SDV.inkMuted, 9, !!this.shopMsg);
       if (list.length > 5) {
         drawScrollArrows(ctx, VIEW_W - 22, 58, 170, start > 0, start + 5 < list.length, this.shopSel, list.length);
       }
     } else {
       const list = this.sellList();
       if (list.length === 0) {
-        this.text(ctx, '（没有可出售的物品或闲置装备）', 24, 90, '#789', 10);
+        this.text(ctx, '（没有可出售的物品或闲置装备）', 24, 90, SDV.inkDisabled, 10);
       } else {
         const start = Math.max(0, Math.min(this.shopSel - 2, list.length - 5));
         list.slice(start, start + 5).forEach((row, i) => {
@@ -1593,90 +1663,100 @@ export class Game {
           }
           const icoName = row.kind === 'item' ? 'potion' : (equips[row.id]?.slot ?? 'weapon');
           ctx.drawImage(this.sprites.icon(icoName), 22, y + 3, 8, 8);
-          this.text(ctx, `${row.name} ×${row.qty}`, 34, y + 2, active ? '#ffe794' : '#e0e6f0', 10, active);
-          this.text(ctx, `+${row.price}两`, 182, y + 2, '#7ef2b8', 10);
+          this.text(ctx, `${row.name} ×${row.qty}`, 34, y + 2, active ? SDV.inkAccent : SDV.ink, 10, active);
+          this.text(ctx, `+${row.price}两`, 182, y + 2, SDV.inkGreen, 10, true);
         });
         if (list.length > 5) {
           drawScrollArrows(ctx, VIEW_W - 22, 58, 170, start > 0, start + 5 < list.length, this.shopSel, list.length);
         }
       }
-      ctx.fillStyle = '#334870';
+      ctx.fillStyle = SDV.divider;
       ctx.fillRect(14, 184, VIEW_W - 28, 1);
-      this.text(ctx, this.shopMsg || '出售价格为原价五折（秘宝不可出售）', 18, 192, this.shopMsg ? '#7ef2b8' : '#a8c0dd', 9);
+      this.text(ctx, this.shopMsg || '出售价格为原价五折（秘宝不可出售）', 18, 192, this.shopMsg ? SDV.inkGreen : SDV.inkMuted, 9, !!this.shopMsg);
     }
-    this.text(ctx, 'A交易  B离开店铺', 80, 212, '#789', 9);
+    this.text(ctx, 'A交易  B离开店铺', 80, 212, SDV.inkMuted, 9);
   }
 
   private drawSaveMenu(ctx: CanvasRenderingContext2D): void {
     const metas = listSaveMetas(this.platform);
     const minSlot = this.saveMode === 'save' ? 1 : 0;
     drawPanel(ctx, 12, 16, VIEW_W - 24, 208);
-    this.textCenter(ctx, this.saveMode === 'save' ? '— 记录进度 —' : '— 读取进度 —', 24, '#ffe9a0', 11.5, true, true);
+    this.textCenter(ctx, this.saveMode === 'save' ? '— 记录进度 —' : '— 读取进度 —', 24, SDV.inkTitle, 11.5, true, true);
 
     for (let slot = minSlot; slot < SAVE_SLOTS; slot++) {
       const idx = slot - minSlot;
       const y = 50 + idx * 38;
       const active = this.saveSel === slot;
       const meta = metas[slot];
-      drawPanel(ctx, 22, y, VIEW_W - 44, 32, active ? '#f5c542' : '#4a5f88');
+      drawPanel(ctx, 22, y, VIEW_W - 44, 32, active ? SDV.selectBorder : undefined);
+      if (active) this.selectBar(ctx, 26, y + 4, VIEW_W - 52, 24);
       const slotLabel = slot === 0 ? '自动' : `槽${slot}`;
-      this.text(ctx, `${active ? '▶' : ' '}${slotLabel}`, 28, y + 5, active ? '#ffe794' : '#9ab', 9, active);
+      this.text(ctx, `${active ? '▶' : ' '}${slotLabel}`, 28, y + 6, active ? SDV.inkAccent : SDV.inkMuted, 9, active);
       if (meta) {
-        this.text(ctx, `${meta.mapName}  ${meta.leaderName} Lv.${meta.leaderLevel}`, 66, y + 4, '#fff', 9);
-        this.text(ctx, `${meta.partyCount}人  ${meta.gold}两  ${meta.savedAt}`, 66, y + 17, '#a8c0dd', 8);
+        this.text(ctx, `${meta.mapName}  ${meta.leaderName} Lv.${meta.leaderLevel}`, 66, y + 5, SDV.ink, 9, true);
+        this.text(ctx, `${meta.partyCount}人  ${meta.gold}两  ${meta.savedAt}`, 66, y + 18, SDV.inkMuted, 8);
       } else {
-        this.text(ctx, '— 空存档位 —', 86, y + 10, '#667', 9);
+        this.text(ctx, '— 空存档位 —', 86, y + 11, SDV.inkDisabled, 9);
       }
     }
-    this.textCenter(ctx, this.saveMode === 'save' ? 'A保存至选中槽位  B返回' : 'A读取选中存档  B返回', 204, '#8899bb', 9);
+    this.textCenter(ctx, this.saveMode === 'save' ? 'A保存至选中槽位  B返回' : 'A读取选中存档  B返回', 204, SDV.inkMuted, 9);
   }
 
   private drawMenu(ctx: CanvasRenderingContext2D): void {
     drawPanel(ctx, 10, 12, VIEW_W - 20, 216);
     if (this.menuMode === 'main') {
-      this.textCenter(ctx, '— 菜单 —', 20, '#ffe9a0', 11.5, true, true);
+      this.textCenter(ctx, '— 菜单 —', 20, SDV.inkTitle, 11.5, true, true);
       const opts = ['状态', '物品', '法术', '装备', '存档', '读档', `音效:${this.state.sound ? '开' : '关'}`, '返回'];
       opts.forEach((s, i) => {
         const x = 36 + (i % 2) * 102;
         const y = 50 + Math.floor(i / 2) * 32;
         const active = this.menuSel === i;
         if (active) this.selectBar(ctx, x - 6, y - 4, 88, 21);
-        this.text(ctx, `${active ? '▶' : ' '} ${s}`, x, y, active ? '#ffe9a0' : '#a8b8d0', 10.5, active);
+        this.text(ctx, `${active ? '▶' : ' '} ${s}`, x, y, active ? SDV.inkAccent : SDV.ink, 10.5, active);
       });
-      this.textCenter(ctx, `当前地点：${this.currentMap().name}   银两：${this.state.gold}`, 176, '#a8c0dd', 9);
-      this.textCenter(ctx, `目标：${currentObjective(this.state.flags, this.state.inventory)}`, 192, '#7ef2b8', 9);
-      this.textCenter(ctx, 'A确认  B返回地图', 208, '#667', 9);
+      ctx.fillStyle = SDV.divider;
+      ctx.fillRect(18, 168, VIEW_W - 36, 1);
+      this.textCenter(ctx, `当前地点：${this.currentMap().name}   银两：${this.state.gold}`, 175, SDV.inkMuted, 9, true);
+      this.textCenter(ctx, `目标：${currentObjective(this.state.flags, this.state.inventory)}`, 191, SDV.inkGreen, 9, true);
+      this.textCenter(ctx, 'A确认  B返回地图', 208, SDV.inkMuted, 9);
       return;
     }
 
     if (this.menuMode === 'status') {
-      this.textCenter(ctx, '— 队伍状态 —', 20, '#ffe9a0', 11.5, true, true);
+      this.textCenter(ctx, '— 队伍状态 —', 20, SDV.inkTitle, 11.5, true, true);
       this.state.party.forEach((u, i) => {
         const y = 42 + i * 82;
         const port = this.sprites.portrait(u.defId);
         if (port) {
-          drawPanel(ctx, 20, y, 36, 36, '#789');
-          ctx.drawImage(port, 24, y + 4, 28, 28);
+          ctx.save();
+          ctx.fillStyle = '#4f230b';
+          roundRectPath(ctx, 19, y - 1, 36, 36, 2);
+          ctx.fill();
+          ctx.fillStyle = '#c99352';
+          ctx.fillRect(20.5, y + 0.5, 33, 33);
+          ctx.restore();
+          ctx.drawImage(port, 23, y + 3, 28, 28);
         }
-        this.text(ctx, `${u.name}  Lv.${u.level}`, 62, y + 1, u.color, 11, true);
-        if (u.status !== 'none') this.text(ctx, statusName(u.status), 184, y + 2, '#e74c3c', 9);
-        this.text(ctx, `体 ${u.hp}/${u.base.hp}`, 62, y + 16, '#fff', 9);
-        drawBar(ctx, 118, y + 18, 52, 5, u.hp / u.base.hp, '#52d672');
-        this.text(ctx, `法 ${u.mp}/${u.base.mp}`, 62, y + 28, '#9fdfff', 9);
-        drawBar(ctx, 118, y + 30, 52, 5, u.base.mp > 0 ? u.mp / u.base.mp : 0, '#4ca6ff');
-        this.text(ctx, `攻${atkOf(u)}  防${defOf(u)}  敏${agilityOf(u)}  经验${u.exp}/${expNeed(u.level)}`, 20, y + 44, '#c0d0e0', 9);
+        const nameCol = u.defId === 'longnv' ? SDV.inkBlue : SDV.inkAccent;
+        this.text(ctx, `${u.name}  Lv.${u.level}`, 62, y + 1, nameCol, 11, true);
+        if (u.status !== 'none') this.text(ctx, statusName(u.status), 184, y + 2, SDV.inkAccent, 9, true);
+        this.text(ctx, `体 ${u.hp}/${u.base.hp}`, 62, y + 16, SDV.ink, 9);
+        drawBar(ctx, 118, y + 18, 52, 5, u.hp / u.base.hp, SDV.hpGreen);
+        this.text(ctx, `法 ${u.mp}/${u.base.mp}`, 62, y + 28, SDV.inkBlue, 9);
+        drawBar(ctx, 118, y + 30, 52, 5, u.base.mp > 0 ? u.mp / u.base.mp : 0, SDV.mpBlue);
+        this.text(ctx, `攻${atkOf(u)}  防${defOf(u)}  敏${agilityOf(u)}  经验${u.exp}/${expNeed(u.level)}`, 20, y + 44, SDV.ink, 9);
         const eq = SLOTS.map((s, k) => `${SLOT_NAMES[k]}:${equips[u.equips?.[s] ?? '']?.name ?? '无'}`).join(' ');
-        this.text(ctx, eq, 20, y + 58, '#8ec9a4', 8);
+        this.text(ctx, eq, 20, y + 58, SDV.inkGreen, 8, true);
       });
-      this.textCenter(ctx, 'A / B 返回', 208, '#667', 9);
+      this.textCenter(ctx, 'A / B 返回', 208, SDV.inkMuted, 9);
       return;
     }
 
     if (this.menuMode === 'item' || this.menuMode === 'itemTarget') {
       const list = Object.keys(this.state.inventory).filter((id) => this.state.inventory[id] > 0 && items[id]);
-      this.textCenter(ctx, this.menuMode === 'item' ? '— 物品 —' : '— 选择使用对象 —', 20, '#ffe9a0', 11.5, true, true);
+      this.textCenter(ctx, this.menuMode === 'item' ? '— 物品 —' : '— 选择使用对象 —', 20, SDV.inkTitle, 11.5, true, true);
       if (this.menuMode === 'item') {
-        if (list.length === 0) this.text(ctx, '（背包空空如也）', 72, 90, '#789', 10);
+        if (list.length === 0) this.text(ctx, '（背包空空如也）', 72, 90, SDV.inkDisabled, 10);
         else {
           const start = Math.max(0, Math.min(this.itemSel - 2, list.length - 5));
           let desc = '';
@@ -1687,9 +1767,9 @@ export class Game {
             const y = 46 + i * 24;
             if (active) { this.selectBar(ctx, 18, y - 2, VIEW_W - 36, 20); desc = it.desc; }
             ctx.drawImage(this.sprites.icon(it.kind === 'treasure' ? 'treasure' : 'potion'), 24, y + 3, 8, 8);
-            this.text(ctx, `${it.name}  ×${this.state.inventory[id]}`, 38, y + 2, active ? '#ffe794' : '#e0e6f0', 10, active);
+            this.text(ctx, `${it.name}  ×${this.state.inventory[id]}`, 38, y + 2, active ? SDV.inkAccent : SDV.ink, 10, active);
           });
-          this.text(ctx, this.menuMsg || desc, 22, 180, this.menuMsg ? '#7ef2b8' : '#a8c0dd', 9);
+          this.text(ctx, this.menuMsg || desc, 22, 180, this.menuMsg ? SDV.inkGreen : SDV.inkMuted, 9, !!this.menuMsg);
           if (list.length > 5) {
             drawScrollArrows(ctx, VIEW_W - 24, 46, 158, start > 0, start + 5 < list.length, this.itemSel, list.length);
           }
@@ -1698,30 +1778,32 @@ export class Game {
         this.state.party.forEach((u, i) => {
           const y = 58 + i * 38;
           const active = this.targetSel === i;
-          this.text(ctx, `${active ? '▶' : ' '} ${u.name}  体${u.hp}/${u.base.hp} 法${u.mp}/${u.base.mp}`, 28, y, active ? '#ffe794' : '#9ab', 10, active);
+          if (active) this.selectBar(ctx, 22, y - 4, VIEW_W - 44, 22);
+          this.text(ctx, `${active ? '▶' : ' '} ${u.name}  体${u.hp}/${u.base.hp} 法${u.mp}/${u.base.mp}`, 28, y, active ? SDV.inkAccent : SDV.ink, 10, active);
         });
       }
-      this.textCenter(ctx, 'A使用  B返回', 206, '#667', 9);
+      this.textCenter(ctx, 'A使用  B返回', 206, SDV.inkMuted, 9);
       return;
     }
 
     if (this.menuMode === 'skillChar') {
-      this.textCenter(ctx, '— 法术：选择施法者 —', 20, '#ffe9a0', 11.5, true, true);
+      this.textCenter(ctx, '— 法术：选择施法者 —', 20, SDV.inkTitle, 11.5, true, true);
       this.state.party.forEach((u, i) => {
         const y = 60 + i * 38;
         const active = this.skillChar === i;
-        this.text(ctx, `${active ? '▶' : ' '} ${u.name}  法力 ${u.mp}/${u.base.mp}`, 40, y, active ? '#ffe794' : '#9ab', 11, active);
+        if (active) this.selectBar(ctx, 32, y - 4, VIEW_W - 64, 22);
+        this.text(ctx, `${active ? '▶' : ' '} ${u.name}  法力 ${u.mp}/${u.base.mp}`, 40, y, active ? SDV.inkAccent : SDV.ink, 11, active);
       });
-      this.textCenter(ctx, 'A选择  B返回', 206, '#667', 9);
+      this.textCenter(ctx, 'A选择  B返回', 206, SDV.inkMuted, 9);
       return;
     }
 
     if (this.menuMode === 'skill' || this.menuMode === 'skillTarget') {
       const caster = this.state.party[this.skillChar];
       const list = caster.skills.filter((sid) => skills[sid] && canCastInField(skills[sid]));
-      this.textCenter(ctx, this.menuMode === 'skill' ? `— ${caster.name} 的法术 —` : '— 选择目标 —', 20, '#ffe9a0', 11.5, true, true);
+      this.textCenter(ctx, this.menuMode === 'skill' ? `— ${caster.name} 的法术 —` : '— 选择目标 —', 20, SDV.inkTitle, 11.5, true, true);
       if (this.menuMode === 'skill') {
-        if (list.length === 0) this.text(ctx, '（没有可在大地图施展的法术）', 36, 90, '#789', 10);
+        if (list.length === 0) this.text(ctx, '（没有可在大地图施展的法术）', 36, 90, SDV.inkDisabled, 10);
         else {
           const start = Math.max(0, Math.min(this.skillSel - 2, list.length - 5));
           let desc = '';
@@ -1732,9 +1814,9 @@ export class Game {
             const ok = caster.mp >= sd.mp;
             const y = 46 + i * 24;
             if (active) { this.selectBar(ctx, 18, y - 2, VIEW_W - 36, 20); desc = sd.desc; }
-            this.text(ctx, `${sd.name}   MP ${sd.mp}`, 28, y + 2, ok ? (active ? '#ffe794' : '#e0e6f0') : '#556', 10, active);
+            this.text(ctx, `${sd.name}   MP ${sd.mp}`, 28, y + 2, ok ? (active ? SDV.inkAccent : SDV.ink) : SDV.inkDisabled, 10, active);
           });
-          this.text(ctx, this.menuMsg || desc, 22, 180, this.menuMsg ? '#7ef2b8' : '#a8c0dd', 9);
+          this.text(ctx, this.menuMsg || desc, 22, 180, this.menuMsg ? SDV.inkGreen : SDV.inkMuted, 9, !!this.menuMsg);
           if (list.length > 5) {
             drawScrollArrows(ctx, VIEW_W - 24, 46, 158, start > 0, start + 5 < list.length, this.skillSel, list.length);
           }
@@ -1743,43 +1825,46 @@ export class Game {
         this.state.party.forEach((u, i) => {
           const y = 58 + i * 38;
           const active = this.targetSel === i;
-          this.text(ctx, `${active ? '▶' : ' '} ${u.name}  体${u.hp}/${u.base.hp}`, 32, y, active ? '#ffe794' : '#9ab', 10, active);
+          if (active) this.selectBar(ctx, 26, y - 4, VIEW_W - 52, 22);
+          this.text(ctx, `${active ? '▶' : ' '} ${u.name}  体${u.hp}/${u.base.hp}`, 32, y, active ? SDV.inkAccent : SDV.ink, 10, active);
         });
       }
-      this.textCenter(ctx, 'A施展  B返回', 206, '#667', 9);
+      this.textCenter(ctx, 'A施展  B返回', 206, SDV.inkMuted, 9);
       return;
     }
 
     if (this.menuMode === 'equip') {
-      this.textCenter(ctx, '— 装备：选择角色 —', 20, '#ffe9a0', 11.5, true, true);
+      this.textCenter(ctx, '— 装备：选择角色 —', 20, SDV.inkTitle, 11.5, true, true);
       this.state.party.forEach((u, i) => {
         const y = 58 + i * 42;
         const active = this.equipChar === i;
-        this.text(ctx, `${active ? '▶' : ' '} ${u.name}  攻${atkOf(u)} 防${defOf(u)} 敏${agilityOf(u)}`, 28, y, active ? '#ffe794' : '#9ab', 11, active);
+        if (active) this.selectBar(ctx, 22, y - 4, VIEW_W - 44, 22);
+        this.text(ctx, `${active ? '▶' : ' '} ${u.name}  攻${atkOf(u)} 防${defOf(u)} 敏${agilityOf(u)}`, 28, y, active ? SDV.inkAccent : SDV.ink, 11, active);
       });
-      this.textCenter(ctx, 'A选槽位  B返回', 206, '#667', 9);
+      this.textCenter(ctx, 'A选槽位  B返回', 206, SDV.inkMuted, 9);
       return;
     }
 
     const u = this.state.party[this.equipChar];
     if (this.menuMode === 'slot') {
-      this.textCenter(ctx, `— ${u.name} 的槽位 —`, 20, '#ffe9a0', 11.5, true, true);
+      this.textCenter(ctx, `— ${u.name} 的槽位 —`, 20, SDV.inkTitle, 11.5, true, true);
       SLOTS.forEach((s, i) => {
         const y = 56 + i * 34;
         const cur = equips[u.equips?.[s] ?? '']?.name ?? '（空）';
         const active = this.equipSlot === i;
+        if (active) this.selectBar(ctx, 20, y - 4, VIEW_W - 40, 20);
         ctx.drawImage(this.sprites.icon(s), 26, y + 2, 8, 8);
-        this.text(ctx, `${active ? '▶' : ' '} ${SLOT_NAMES[i]}：${cur}`, 38, y, active ? '#ffe794' : '#e0e6f0', 10, active);
+        this.text(ctx, `${active ? '▶' : ' '} ${SLOT_NAMES[i]}：${cur}`, 38, y, active ? SDV.inkAccent : SDV.ink, 10, active);
       });
-      this.textCenter(ctx, `当前面板：攻${atkOf(u)} 防${defOf(u)} 敏${agilityOf(u)}`, 176, '#a8c0dd', 9);
-      this.textCenter(ctx, 'A换装  B返回', 206, '#667', 9);
+      this.textCenter(ctx, `当前面板：攻${atkOf(u)} 防${defOf(u)} 敏${agilityOf(u)}`, 176, SDV.inkMuted, 9, true);
+      this.textCenter(ctx, 'A换装  B返回', 206, SDV.inkMuted, 9);
       return;
     }
 
     // list + 属性对比
     const slot = SLOTS[this.equipSlot];
     const list = this.equipCandidates();
-    this.textCenter(ctx, `— ${SLOT_NAMES[this.equipSlot]}：${u.name} —`, 20, '#ffe9a0', 11.5, true, true);
+    this.textCenter(ctx, `— ${SLOT_NAMES[this.equipSlot]}：${u.name} —`, 20, SDV.inkTitle, 11.5, true, true);
     const start = Math.max(0, Math.min(this.equipListSel - 2, list.length - 5));
     list.slice(start, start + 5).forEach((id, i) => {
       const idx = start + i;
@@ -1788,7 +1873,7 @@ export class Game {
       const label = e ? `${e.name}  ${e.atk ? `攻+${e.atk}` : ''}${e.def ? `防+${e.def}` : ''}${e.agi ? `敏+${e.agi}` : ''}` : '（卸下装备）';
       const y = 48 + i * 24;
       if (active) this.selectBar(ctx, 18, y - 2, VIEW_W - 36, 20);
-      this.text(ctx, `${active ? '▶' : ' '} ${label}`, 24, y + 2, active ? '#ffe794' : '#c0c8d8', 10, active);
+      this.text(ctx, `${active ? '▶' : ' '} ${label}`, 24, y + 2, active ? SDV.inkAccent : SDV.ink, 10, active);
     });
     if (list.length > 5) {
       drawScrollArrows(ctx, VIEW_W - 24, 48, 160, start > 0, start + 5 < list.length, this.equipListSel, list.length);
@@ -1805,8 +1890,8 @@ export class Game {
       dDef !== 0 ? `防${defOf(u)}→${defOf(u) + dDef}` : '',
       dAgi !== 0 ? `敏${agilityOf(u)}→${agilityOf(u) + dAgi}` : '',
     ].filter(Boolean).join('  ') || '属性无变化';
-    this.textCenter(ctx, preview, 182, '#7ef2b8', 9);
-    this.textCenter(ctx, 'A装备  B返回', 206, '#667', 9);
+    this.textCenter(ctx, preview, 182, SDV.inkGreen, 9, true);
+    this.textCenter(ctx, 'A装备  B返回', 206, SDV.inkMuted, 9);
   }
 
   private drawBattle(ctx: CanvasRenderingContext2D): void {
@@ -1888,14 +1973,14 @@ export class Game {
         const bx = Math.min(VIEW_W - 44, ex + r.w + 6);
         const by = Math.max(8, ey + 6 + bob);
         ctx.save();
-        ctx.fillStyle = 'rgba(9,24,52,0.92)';
+        ctx.fillStyle = '#184e68';
         roundRectPath(ctx, bx, by, 40, 12.5, 3);
         ctx.fill();
-        ctx.strokeStyle = '#7fe7ff';
+        ctx.strokeStyle = '#8ef2ff';
         ctx.lineWidth = 0.9;
         ctx.stroke();
         ctx.restore();
-        this.text(ctx, '护海罩', bx + 5, by + 2.2, '#b8f6ff', 7.5, true);
+        this.text(ctx, '护海罩', bx + 5, by + 2.2, '#e0fcff', 7.5, true);
       }
 
       ctx.save();
@@ -1903,15 +1988,15 @@ export class Game {
       const nw = ctx.measureText(e.name).width;
       const nx = r.x + (r.w - nw) / 2;
       ctx.textBaseline = 'top';
-      ctx.strokeStyle = 'rgba(8,10,20,0.85)';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = SDV.woodOutline;
+      ctx.lineWidth = 2.6;
       ctx.lineJoin = 'round';
       ctx.strokeText(e.name, nx, r.y + r.h + 2.5);
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = '#fff8e2';
       ctx.fillText(e.name, nx, r.y + r.h + 2.5);
       ctx.restore();
       const trailHp = this.hpTrail.get(e.uid) ?? e.hp;
-      drawBar(ctx, r.x + 4, r.y + r.h + 15, r.w - 8, 4.5, e.hp / e.base.hp, '#ef5344', '#24182a', trailHp / e.base.hp);
+      drawBar(ctx, r.x + 4, r.y + r.h + 15, r.w - 8, 4.5, e.hp / e.base.hp, '#e84a36', SDV.barBg, trailHp / e.base.hp);
       if (e.status !== 'none') this.text(ctx, statusName(e.status), ex + r.w - 18, ey + 2, '#ffe794', 8, true);
       ctx.globalAlpha = 1;
 
@@ -1920,7 +2005,7 @@ export class Game {
       }
     });
 
-    // 我方状态行
+    // 我方状态行（暖木框羊皮纸）
     drawPanel(ctx, 0, 114, VIEW_W, 42);
     const party = b.units.filter((u) => u.side === 'party');
     party.forEach((u, i) => {
@@ -1930,35 +2015,35 @@ export class Game {
       const lowHp = u.status !== 'dead' && u.hp / u.base.hp < 0.3;
       if (active) {
         ctx.save();
-        ctx.fillStyle = 'rgba(245,197,66,0.09)';
-        roundRectPath(ctx, x - 2, 116.5, 120, 36.5, 2.5);
+        ctx.fillStyle = 'rgba(255,240,180,0.72)';
+        roundRectPath(ctx, x - 2, 117, 120, 35.5, 2);
         ctx.fill();
-        ctx.strokeStyle = '#f5c542';
+        ctx.strokeStyle = '#c96a1c';
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.restore();
       }
-      this.text(ctx, `${active ? '▶' : ''}${u.name} Lv${u.level}`, x, 119, u.status === 'dead' ? '#667' : (active ? '#ffe9a0' : '#fff'), 8.5, active);
+      this.text(ctx, `${active ? '▶' : ''}${u.name} Lv${u.level}`, x, 120, u.status === 'dead' ? SDV.inkDisabled : (active ? SDV.inkAccent : SDV.ink), 8.5, true);
       if (u.status !== 'none') {
-        this.text(ctx, statusName(u.status), x + 88, 119, '#ff8a33', 8);
+        this.text(ctx, statusName(u.status), x + 88, 120, SDV.inkAccent, 8, true);
       } else if (u.defending) {
         ctx.save();
-        ctx.fillStyle = '#155068';
-        roundRectPath(ctx, x + 98, 118, 14, 11, 2.5);
+        ctx.fillStyle = SDV.inkBlue;
+        roundRectPath(ctx, x + 98, 119, 14, 11, 2);
         ctx.fill();
-        ctx.strokeStyle = '#6fe4ff';
-        ctx.lineWidth = 0.85;
+        ctx.strokeStyle = SDV.woodOutline;
+        ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.restore();
-        this.text(ctx, '防', x + 101, 119.2, '#b8f6ff', 7.5, true);
+        this.text(ctx, '防', x + 101, 120.2, '#fff', 7.5, true);
       }
       const trailHp = this.hpTrail.get(u.uid) ?? u.hp;
-      this.text(ctx, `体${u.hp}`, x, 132, lowHp ? '#ff6655' : '#c8f8d0', 8, lowHp);
-      drawBar(ctx, x + 30, 134, 34, 4, u.hp / u.base.hp, lowHp ? '#ff5544' : '#52d672', '#24182a', trailHp / u.base.hp);
-      this.text(ctx, `法${u.mp}`, x + 68, 132, '#b5e6ff', 8);
-      drawBar(ctx, x + 92, 134, 24, 4, u.base.mp > 0 ? u.mp / u.base.mp : 0, '#4ca6ff');
+      this.text(ctx, `体${u.hp}`, x, 133, lowHp ? SDV.inkAccent : SDV.inkGreen, 8, true);
+      drawBar(ctx, x + 30, 135, 34, 4, u.hp / u.base.hp, lowHp ? SDV.hpLow : SDV.hpGreen, SDV.barBg, trailHp / u.base.hp);
+      this.text(ctx, `法${u.mp}`, x + 68, 133, SDV.inkBlue, 8, true);
+      drawBar(ctx, x + 92, 135, 24, 4, u.base.mp > 0 ? u.mp / u.base.mp : 0, SDV.mpBlue);
       if (isTargeted) {
-        drawReticle(ctx, x - 1, 117, 118, 35, this.elapsed);
+        drawReticle(ctx, x - 1, 117.5, 118, 34.5, this.elapsed);
       }
     });
 
@@ -1966,51 +2051,52 @@ export class Game {
     drawPanel(ctx, 0, 156, VIEW_W, 44);
     if (this.bMode === 'msg') {
       const page = this.bPages[this.bPage] ?? '';
-      page.split('\n').slice(0, 3).forEach((l, i) => this.text(ctx, l, 8, 161 + i * 11, '#fff', 9));
+      page.split('\n').slice(0, 3).forEach((l, i) => this.text(ctx, l, 8, 162 + i * 11, SDV.ink, 9));
       if (Math.floor(this.elapsed * 4) % 2 === 0) {
-        this.text(ctx, '▼', VIEW_W - 18, 183, '#f5c542', 9);
+        this.text(ctx, '▼', VIEW_W - 18, 183, SDV.inkAccent, 9);
       }
     } else if (this.bMode === 'target') {
       const t = this.targets[this.targetIdx];
       const tag = t?.shieldItem ? ' [护罩]' : (t && t.status !== 'none' ? ` [${statusName(t.status)}]` : '');
-      this.text(ctx, `选择目标：${t?.name ?? ''}  体${t?.hp ?? 0}/${t?.base.hp ?? 0}${tag}`, 8, 163, '#ffe794', 9, true);
-      this.text(ctx, '←→切换  A确认  B取消', 8, 179, '#a8c0dd', 9);
+      this.text(ctx, `选择目标：${t?.name ?? ''}  体${t?.hp ?? 0}/${t?.base.hp ?? 0}${tag}`, 8, 164, SDV.inkTitle, 9, true);
+      this.text(ctx, '←→切换  A确认  B取消', 8, 180, SDV.inkMuted, 9);
     } else {
-      this.text(ctx, `${this.bActor?.name ?? ''} 的回合`, 8, 163, '#ffe794', 10, true);
-      this.text(ctx, `第 ${b.round} 回合`, 8, 179, '#a8c0dd', 9);
+      this.text(ctx, `${this.bActor?.name ?? ''} 的回合`, 8, 164, SDV.inkTitle, 10, true);
+      this.text(ctx, `第 ${b.round} 回合`, 8, 180, SDV.inkMuted, 9);
     }
 
     // 指令/子菜单/行动顺位条
     drawPanel(ctx, 0, 200, VIEW_W, 40);
     if (this.bMode === 'msg' || this.bMode === 'target') {
       const order = b.upcomingOrder(this.bActor?.uid, 5);
-      this.text(ctx, '顺位', 7, 207, '#a8c0dd', 8);
+      this.text(ctx, '顺位', 7, 208, SDV.inkMuted, 8, true);
       order.forEach((u, i) => {
         const bx = 30 + i * 44;
         const isParty = u.side === 'party';
         const isFirst = i === 0;
         ctx.save();
-        ctx.fillStyle = isParty ? (isFirst ? '#275c48' : '#1b3d38') : (isFirst ? '#7a2528' : '#4a1b24');
-        roundRectPath(ctx, bx, 205, 41, 14, 3);
+        ctx.fillStyle = isParty ? (isFirst ? '#2e7d32' : '#4e8a42') : (isFirst ? '#a83224' : '#7d2b22');
+        roundRectPath(ctx, bx, 205, 41, 14, 2.5);
         ctx.fill();
-        ctx.strokeStyle = isFirst ? '#f5c542' : (isParty ? '#52d672' : '#e84a3c');
-        ctx.lineWidth = isFirst ? 1.1 : 0.75;
+        ctx.strokeStyle = isFirst ? '#ffe26a' : SDV.woodOutline;
+        ctx.lineWidth = isFirst ? 1.3 : 0.85;
         ctx.stroke();
         ctx.restore();
         const shortName = u.name.length > 3 ? u.name.slice(-2) : u.name;
         ctx.font = `${isFirst ? 'bold ' : ''}7.5px ${FONT_UI}`;
         const tw = ctx.measureText(shortName).width;
-        this.text(ctx, shortName, bx + (41 - tw) / 2, 208, isFirst ? '#ffe9a0' : '#f2ead3', 7.5, isFirst);
+        this.text(ctx, shortName, bx + (41 - tw) / 2, 208.5, '#fff8e2', 7.5, isFirst);
       });
       if (this.bMode === 'msg') {
-        this.textCenter(ctx, `A/点击:继续   START:自动战报(${this.bAuto ? '开' : '关'})`, 224, this.bAuto ? '#7ef2b8' : '#a8c0dd', 8);
+        this.textCenter(ctx, `A/点击:继续   START:自动战报(${this.bAuto ? '开' : '关'})`, 224, this.bAuto ? SDV.inkGreen : SDV.inkMuted, 8, this.bAuto);
       } else {
-        this.textCenter(ctx, '←→切换目标   A确认   B返回指令', 224, '#a8c0dd', 8);
+        this.textCenter(ctx, '←→切换目标   A确认   B返回指令', 224, SDV.inkMuted, 8);
       }
     } else if (this.bMode === 'command') {
       ['战斗', '法术', '物品', '防御', '撤退'].forEach((s, i) => {
         const active = this.bSel === i;
-        this.text(ctx, `${active ? '▶' : ' '}${s}`, 6 + i * 49, 213, active ? '#ffe794' : '#9ab', 10, active);
+        if (active) this.selectBar(ctx, 4 + i * 49, 210, 46, 20);
+        this.text(ctx, `${active ? '▶' : ' '}${s}`, 10 + i * 49, 214, active ? SDV.inkAccent : SDV.ink, 10, active);
       });
     } else if (this.bMode === 'skill') {
       const list = this.bActor!.skills;
@@ -2020,7 +2106,8 @@ export class Game {
         const idx = start + i;
         const ok = this.bActor!.mp >= sd.mp;
         const active = this.bSel === idx;
-        this.text(ctx, `${active ? '▶' : ' '}${sd.name} MP${sd.mp} ${sd.desc}`, 8, 206 + i * 15, ok ? (active ? '#ffe794' : '#c0c8d8') : '#556', 9, active);
+        if (active) this.selectBar(ctx, 6, 205 + i * 15, VIEW_W - 22, 14);
+        this.text(ctx, `${active ? '▶' : ' '}${sd.name} MP${sd.mp} ${sd.desc}`, 8, 207 + i * 15, ok ? (active ? SDV.inkAccent : SDV.ink) : SDV.inkDisabled, 9, active);
       });
       if (list.length > 2) {
         drawScrollArrows(ctx, VIEW_W - 14, 204, 228, start > 0, start + 2 < list.length, this.bSel, list.length);
@@ -2032,7 +2119,8 @@ export class Game {
         const it = items[id];
         const idx = start + i;
         const active = this.bSel === idx;
-        this.text(ctx, `${active ? '▶' : ' '}${it.name} ×${this.state.inventory[id]}  ${it.desc}`, 8, 206 + i * 15, active ? '#ffe794' : '#c0c8d8', 9, active);
+        if (active) this.selectBar(ctx, 6, 205 + i * 15, VIEW_W - 22, 14);
+        this.text(ctx, `${active ? '▶' : ' '}${it.name} ×${this.state.inventory[id]}  ${it.desc}`, 8, 207 + i * 15, active ? SDV.inkAccent : SDV.ink, 9, active);
       });
       if (list.length > 2) {
         drawScrollArrows(ctx, VIEW_W - 14, 204, 228, start > 0, start + 2 < list.length, this.bSel, list.length);
@@ -2047,14 +2135,14 @@ export class Game {
       if (p < 0.28) {
         const flash = Math.sin((p / 0.28) * Math.PI * 2) > 0;
         if (flash) {
-          ctx.fillStyle = 'rgba(255,247,232,0.72)';
+          ctx.fillStyle = 'rgba(255,247,224,0.72)';
           ctx.fillRect(0, 0, VIEW_W, GAME_H);
         }
       }
       const bands = 6;
       const bh = GAME_H / bands;
       const cover = Math.max(0, 1 - p) * bh;
-      ctx.fillStyle = '#090c18';
+      ctx.fillStyle = '#241208';
       for (let i = 0; i < bands; i++) {
         ctx.fillRect(0, Math.round(i * bh), VIEW_W, Math.ceil(cover));
       }
@@ -2064,10 +2152,10 @@ export class Game {
   }
 
   private drawGameOver(ctx: CanvasRenderingContext2D): void {
-    ctx.fillStyle = '#1c0608';
+    ctx.fillStyle = '#2b1210';
     ctx.fillRect(0, 0, VIEW_W, GAME_H);
-    drawPanel(ctx, 26, 44, VIEW_W - 52, 152, '#e74c3c');
-    this.textCenter(ctx, '胜败乃兵家常事', 64, '#ff6655', 14.5, true, true);
+    drawPanel(ctx, 26, 44, VIEW_W - 52, 152, '#c93824');
+    this.textCenter(ctx, '胜败乃兵家常事', 64, '#a8241c', 14.5, true, true);
     const opts = ['读取最近存档', '选择存档位', '返回标题'];
     opts.forEach((label, i) => {
       const y = 104 + i * 24;
@@ -2075,9 +2163,9 @@ export class Game {
       if (active) {
         this.selectBar(ctx, 54, y - 3, VIEW_W - 108, 19);
       }
-      this.textCenter(ctx, `${active ? '▶ ' : '  '}${label}`, y, active ? '#ffe9a0' : '#d6dce8', 10.5, active);
+      this.textCenter(ctx, `${active ? '▶ ' : '  '}${label}`, y, active ? SDV.inkAccent : SDV.ink, 10.5, active);
     });
-    this.textCenter(ctx, '↑↓选择  A确认', 178, '#a08890', 8);
+    this.textCenter(ctx, '↑↓选择  A确认', 178, SDV.inkMuted, 8);
   }
 
   private drawEnding(ctx: CanvasRenderingContext2D): void {
@@ -2085,35 +2173,35 @@ export class Game {
     const nz = this.sprites.portrait('nezha');
     const ln = this.sprites.portrait('longnv');
     if (nz) {
-      drawPanel(ctx, 68, 10, 42, 42, '#f5c542');
+      drawPanel(ctx, 68, 10, 42, 42);
       ctx.drawImage(nz, 73, 15, 32, 32);
     }
     if (ln) {
-      drawPanel(ctx, 146, 10, 42, 42, '#6fe4ff');
+      drawPanel(ctx, 146, 10, 42, 42);
       ctx.drawImage(ln, 151, 15, 32, 32);
     }
-    drawPanel(ctx, 18, 56, VIEW_W - 36, 162, '#f5c542');
-    this.textCenter(ctx, '第一章 · 哪吒闹海 · 完', 67, '#ffe9a0', 13.5, true, true);
-    this.textCenter(ctx, '东海龙王伏诛，陈塘关重归安宁。', 94, '#fff', 9.5);
-    this.textCenter(ctx, '但哪吒的命运，才刚刚开始……', 112, '#fff', 9.5);
+    drawPanel(ctx, 18, 56, VIEW_W - 36, 162);
+    this.textCenter(ctx, '第一章 · 哪吒闹海 · 完', 67, SDV.inkTitle, 13.5, true, true);
+    this.textCenter(ctx, '东海龙王伏诛，陈塘关重归安宁。', 94, SDV.ink, 9.5);
+    this.textCenter(ctx, '但哪吒的命运，才刚刚开始……', 112, SDV.ink, 9.5);
 
-    // 通关统计框
+    // 通关统计羊皮纸内凹卡
     const leaderLv = this.state.party[0]?.level ?? 12;
     const chestCount = this.state.opened.filter((k) => k.endsWith(':4,2') || k.endsWith(':12,12') || k.endsWith(':14,2') || k.endsWith(':14,10') || k.endsWith(':15,10')).length;
     ctx.save();
-    ctx.fillStyle = 'rgba(10,18,40,0.88)';
-    roundRectPath(ctx, 30, 132, VIEW_W - 60, 40, 3);
+    ctx.fillStyle = '#e8be7a';
+    roundRectPath(ctx, 30, 132, VIEW_W - 60, 40, 2.5);
     ctx.fill();
-    ctx.strokeStyle = '#4c6ba0';
-    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = '#b57a3c';
+    ctx.lineWidth = 0.9;
     ctx.stroke();
     ctx.restore();
-    this.text(ctx, `哪吒等级：Lv.${leaderLv}`, 42, 138, '#ffe794', 9);
-    this.text(ctx, `队伍人数：${this.state.party.length} 人`, 136, 138, '#a8e6ff', 9);
-    this.text(ctx, `结余银两：${this.state.gold} 两`, 42, 154, '#fff', 9);
-    this.text(ctx, `开启宝箱：${chestCount} / 5`, 136, 154, '#7ef2b8', 9);
+    this.text(ctx, `哪吒等级：Lv.${leaderLv}`, 42, 138, SDV.inkTitle, 9, true);
+    this.text(ctx, `队伍人数：${this.state.party.length} 人`, 136, 138, SDV.inkBlue, 9, true);
+    this.text(ctx, `结余银两：${this.state.gold} 两`, 42, 154, SDV.ink, 9, true);
+    this.text(ctx, `开启宝箱：${chestCount} / 5`, 136, 154, SDV.inkGreen, 9, true);
 
-    this.textCenter(ctx, '（敬请期待：地府十殿 · 莲花重生）', 180, '#a8e6ff', 9);
-    this.textCenter(ctx, '按 A 返回标题', 198, '#ffe794', 10);
+    this.textCenter(ctx, '（敬请期待：地府十殿 · 莲花重生）', 180, SDV.inkMuted, 9);
+    this.textCenter(ctx, '按 A 返回标题', 198, SDV.inkAccent, 10, true);
   }
 }

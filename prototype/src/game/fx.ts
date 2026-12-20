@@ -60,7 +60,7 @@ export class Fx {
               x: r.x + r.w / 2,
               y: fy,
               text: `-${e.amount}`,
-              color: isPartyCard ? '#ff7766' : '#ff5544',
+              color: isPartyCard ? '#ff7b54' : '#ff5a3c',
               age: 0,
               ttl: 0.92,
               rise,
@@ -87,7 +87,7 @@ export class Fx {
               x: r.x + r.w / 2,
               y: fy,
               text: `+${e.amount}`,
-              color: '#55ee88',
+              color: '#5be66c',
               age: 0,
               ttl: 0.9,
               rise,
@@ -101,7 +101,7 @@ export class Fx {
               x: r.x + r.w / 2,
               y: isPartyCard ? r.y + 8 : r.y - 6,
               text: '异常!',
-              color: '#ffe766',
+              color: '#ffe252',
               age: 0,
               ttl: 1.0,
               rise: isPartyCard ? 12 : 18,
@@ -143,7 +143,7 @@ export class Fx {
               x: r.x + r.w / 2,
               y: isPartyCard ? r.y + 4 : r.y - 10,
               text: 'LEVEL UP!',
-              color: '#f5c542',
+              color: '#ffe252',
               age: 0,
               ttl: 1.2,
               rise: isPartyCard ? 12 : 20,
@@ -289,8 +289,8 @@ export class Fx {
 
       ctx.save();
       ctx.lineCap = 'round';
-      ctx.globalAlpha = fade * 0.45;
-      ctx.strokeStyle = '#ffbf47';
+      ctx.globalAlpha = fade * 0.5;
+      ctx.strokeStyle = '#f5a623';
       ctx.lineWidth = 7 * (1 - k * 0.55);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
@@ -298,7 +298,7 @@ export class Fx {
       ctx.stroke();
 
       ctx.globalAlpha = fade;
-      ctx.strokeStyle = '#fff9e6';
+      ctx.strokeStyle = '#fff9db';
       ctx.lineWidth = 2.8 * (1 - k * 0.45);
       ctx.beginPath();
       ctx.moveTo(sx, sy);
@@ -327,34 +327,28 @@ export class Fx {
       ctx.restore();
     }
 
-    // 4. 爆发菱形火花 / 柔光治疗十字粒子
+    // 4. 爆发像素火花 / 暖金治疗十字粒子
     for (const p of this.particles) {
       const k = p.age / p.ttl;
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
       ctx.save();
       ctx.globalAlpha = 1 - k;
       ctx.fillStyle = p.color;
       if (p.cross) {
-        const s = 2.8;
-        ctx.fillRect(p.x - s, p.y - 0.65, s * 2, 1.3);
-        ctx.fillRect(p.x - 0.65, p.y - s, 1.3, s * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 1, 0, Math.PI * 2);
-        ctx.fill();
+        const s = 3;
+        ctx.fillRect(px - s, py - 1, s * 2, 1.5);
+        ctx.fillRect(px - 1, py - s, 1.5, s * 2);
+        ctx.fillStyle = '#fffdf0';
+        ctx.fillRect(px - 0.5, py - 0.5, 1.5, 1.5);
       } else {
-        const r = p.size * 0.85 * (1 - k * 0.45);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y - r);
-        ctx.lineTo(p.x + r * 0.65, p.y);
-        ctx.lineTo(p.x, p.y + r);
-        ctx.lineTo(p.x - r * 0.65, p.y);
-        ctx.closePath();
-        ctx.fill();
+        const r = Math.max(1.5, Math.round(p.size * (1 - k * 0.45)));
+        ctx.fillRect(px - Math.floor(r / 2), py - Math.floor(r / 2), r, r);
       }
       ctx.restore();
     }
 
-    // 5. 高清圆角描边飘字（前 0.12s 轻微弹跳上冲）
+    // 5. 高清暖栗描边飘字（前 0.12s 轻微弹跳上冲）
     ctx.save();
     ctx.font = `bold 12.5px ${FONT_UI}`;
     ctx.textBaseline = 'top';
@@ -365,8 +359,8 @@ export class Fx {
       const tx = f.x - ctx.measureText(f.text).width / 2;
       const ty = f.y - 6 - k * f.rise - bounce;
       ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
-      ctx.strokeStyle = '#090c18';
-      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = '#3b1a0a';
+      ctx.lineWidth = 3;
       ctx.strokeText(f.text, tx, ty);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, tx, ty);

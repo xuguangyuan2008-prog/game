@@ -302,4 +302,12 @@ test('HD 分辨率与 SpriteAtlas 离屏缓存尺寸验证', () => {
   assert.deepEqual(atlas.enemy('aobing'), { width: 256, height: 256 });
   assert.deepEqual(atlas.enemy('donghai_longwang'), { width: 256, height: 256 });
   assert.equal(created.length, 6, '缓存命中后不应重复创建离屏画布');
+
+  // 星露谷变体与自动拼接边缘精灵缓存尺寸验证
+  assert.deepEqual(atlas.tile('coast', '.', 0, 1), { width: 64, height: 64 });
+  assert.deepEqual(atlas.grassEdge('n'), { width: 64, height: 64 });
+  assert.deepEqual(atlas.shoreEdge('w', 0), { width: 64, height: 64 });
+  assert.deepEqual(atlas.castShadow(), { width: 64, height: 64 });
+  assert.deepEqual(atlas.player('down', 0), { width: 64, height: 80 });
+  assert.equal(atlas.grassEdge('n'), atlas.grassEdge('n'), '边缘精灵应命中离屏缓存');
 });

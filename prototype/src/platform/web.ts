@@ -8,8 +8,7 @@ export function createWebPlatform(): Platform {
   canvas.width = VIEW_W * renderScale;
   canvas.height = VIEW_H * renderScale;
   const ctx = canvas.getContext('2d')!;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingEnabled = false;
   let inputCb: (a: InputAction) => void = () => {};
 
   const keyMap: Record<string, InputAction> = {
@@ -91,8 +90,7 @@ export function createWebPlatform(): Platform {
       c.width = w;
       c.height = h;
       const octx = c.getContext('2d')!;
-      octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = 'high';
+      octx.imageSmoothingEnabled = false;
       return { canvas: c, ctx: octx };
     },
     storageGet: (k) => localStorage.getItem(k),

@@ -25,7 +25,7 @@ export function createWxPlatform(): Platform {
   canvas.width = Math.round(VIEW_W * renderScale);
   canvas.height = Math.round(VIEW_H * renderScale);
   const ctx = canvas.getContext('2d')!;
-  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingEnabled = false;
   let inputCb: (a: InputAction) => void = () => {};
   let repeatTimer: ReturnType<typeof setInterval> | null = null;
   const stopRepeat = () => {
@@ -61,7 +61,7 @@ export function createWxPlatform(): Platform {
       c.width = w;
       c.height = h;
       const octx = c.getContext('2d')!;
-      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingEnabled = false;
       return { canvas: c as unknown as CanvasImageSource, ctx: octx };
     },
     storageGet: (k) => wx.getStorageSync(k) || null,
